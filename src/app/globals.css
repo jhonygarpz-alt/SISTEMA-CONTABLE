@@ -1,0 +1,97 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --petroleo: #084461;
+  --marino: #07354e;
+  --verde: #80bf42;
+  --nube: #edf2f6;
+}
+
+html,
+body {
+  background: var(--nube);
+  color: #0f2a3a;
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl border border-slate-200/70 bg-white shadow-card;
+  }
+  .card-head {
+    @apply flex items-center justify-between gap-3 rounded-t-xl bg-gradient-to-r from-petroleo to-marino px-4 py-3 text-white;
+  }
+  .card-title {
+    @apply flex items-center gap-2 text-[15px] font-semibold tracking-tight;
+  }
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-institucional/60 focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50 active:scale-[.98];
+  }
+  .btn-primary {
+    @apply bg-institucional text-white shadow-sm hover:bg-institucional-600;
+  }
+  .btn-dark {
+    @apply bg-petroleo text-white shadow-sm hover:bg-marino;
+  }
+  .btn-outline {
+    @apply border border-slate-300 bg-white text-petroleo hover:border-petroleo/40 hover:bg-petroleo-50;
+  }
+  .btn-ghost {
+    @apply text-petroleo hover:bg-petroleo-50;
+  }
+  .btn-danger {
+    @apply bg-red-600 text-white hover:bg-red-700;
+  }
+  .btn-sm {
+    @apply px-2.5 py-1.5 text-xs;
+  }
+  .btn-icon {
+    @apply p-2;
+  }
+  .input {
+    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 transition focus:border-petroleo focus:outline-none focus:ring-2 focus:ring-petroleo/15 disabled:bg-slate-50;
+  }
+  .label {
+    @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500;
+  }
+  .badge {
+    @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold;
+  }
+  .table {
+    @apply w-full text-left text-sm;
+  }
+  .table th {
+    @apply border-b border-slate-200 bg-slate-50 px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500;
+  }
+  .table td {
+    @apply border-b border-slate-100 px-3 py-2.5 align-middle;
+  }
+  .table tbody tr {
+    @apply transition-colors hover:bg-petroleo-50/50;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600 transition hover:border-petroleo/40;
+  }
+  .chip-active {
+    @apply border-petroleo bg-petroleo text-white hover:border-petroleo;
+  }
+}
+
+.scroll-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: #c9d6df;
+  border-radius: 9999px;
+}
+
+@media print {
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+}

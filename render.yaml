@@ -1,0 +1,30 @@
+# Blueprint de Render · Sistema Contable, Fiscal y Legal – Optima Dual Solutions
+# La base de datos es PostgreSQL en Supabase (DATABASE_URL se captura en el panel de Render).
+services:
+  - type: web
+    name: optima-sistema-contable
+    runtime: node
+    plan: free
+    region: ohio
+    buildCommand: npm run render-build
+    startCommand: npm run start
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.12.0
+      - key: DATABASE_URL
+        sync: false
+      - key: ENCRYPTION_KEY
+        sync: false
+      - key: SEED_PASSWORD
+        sync: false
+      - key: CRON_SECRET
+        generateValue: true
+      - key: STORAGE_DRIVER
+        value: db
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: SESSION_TTL_HOURS
+        value: "8"
+      - key: MAX_UPLOAD_MB
+        value: "25"

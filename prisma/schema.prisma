@@ -1,0 +1,409 @@
+// Sistema Integral de Gestión Contable, Fiscal y Legal – Optima Dual Solutions
+// Modelo de datos (PostgreSQL + Prisma)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ModuleKey {
+  CONTABLE
+  FISCAL
+  LEGAL
+}
+
+enum Periodicity {
+  MENSUAL // se requiere un documento validado por mes
+  ANUAL // se requiere un documento validado por ejercicio
+  VIGENCIA // se requiere al menos un documento vigente (no vencido)
+}
+
+enum CompanyStatus {
+  ACTIVA
+  INACTIVA
+}
+
+enum WorkflowStatus {
+  BORRADOR
+  EN_REVISION
+  VALIDADO
+  RECHAZADO
+}
+
+enum ObligationType {
+  FISCAL
+  CERTIFICADO
+  ENTREGA_CONTABLE
+  DECLARACION_MENSUAL
+  DECLARACION_ANUAL
+  RENOVACION
+  REUNION
+  LEGAL
+  ACTIVIDAD
+}
+
+enum ObligationStatus {
+  PENDIENTE
+  CUMPLIDA
+  CANCELADA
+}
+
+enum CredentialType {
+  FIEL
+  EFIRMA
+  CSD
+  CIEC
+  OTRO
+}
+
+// ---------------------------------------------------------------------------
+// Usuarios, roles, permisos y sesiones
+// ---------------------------------------------------------------------------
+
+model Role {
+  id          String   @id @default(cuid())
+  key         String   @unique // SUPERADMIN, DIRECCION, ADMIN_CONTABLE ...
+  name        String
+  description String
+  isSystem    Boolean  @default(true)
+  users       User[]
+  createdAt   DateTime @default(now())
+}
+
+model User {
+  id             String    @id @default(cuid())
+  name           String
+  email          String    @unique
+  passwordHash   String
+  roleId         String
+  role           Role      @relation(fields: [roleId], references: [id])
+  active         Boolean   @default(true)
+  failedAttempts Int       @default(0)
+  lockedUntil    DateTime?
+  lastLoginAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  grants        PermissionGrant[]
+  sessions      Session[]
+  notifications Notification[]
+  auditLogs     AuditLog[]
+
+  documentsUploaded  Document[]        @relation("DocUploader")
+  documentsResponsible Document[]      @relation("DocResponsible")
+  documentsReviewed  Document[]        @relation("DocReviewer")
+  versionsUploaded   DocumentVersion[]
+  recordsCreated     Record[]          @relation("RecCreator")
+  recordsResponsible Record[]          @relation("RecResponsible")
+  recordsReviewed    Record[]          @relation("RecReviewer")
+  obligations        Obligation[]
+  categoryAssignments CompanyCategory[]
+  companiesAccounting Company[]        @relation("CompanyAccountant")
+}
+
+/// Permiso por alcance. companyId / module / categoryId nulos = "todos".
+/// Un usuario puede realizar una acción si CUALQUIER concesión que cubra el alcance la permite.
+model PermissionGrant {
+  id         String     @id @default(cuid())
+  userId     String
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyId  String?
+  company    Company?   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  module     ModuleKey?
+  categoryId String?
+  category   Category?  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  canView     Boolean @default(false)
+  canCreate   Boolean @default(false)
+  canEdit     Boolean @default(false)
+  canDelete   Boolean @default(false)
+  canDownload Boolean @default(false)
+  canValidate Boolean @default(false)
+  canAuthorize Boolean @default(false)
+  canExport   Boolean @default(false)
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Session {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+  expiresAt  DateTime
+  revokedAt  DateTime?
+
+  @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Empresas y catálogo de categorías
+// ---------------------------------------------------------------------------
+
+model Company {
+  id              String        @id @default(cuid())
+  number          Int           @unique
+  name            String        @unique // razón social
+  shortName       String
+  rfc             String?
+  fiscalAddress   String?
+  legalRep        String?
+  accountantId    String?
+  accountant      User?         @relation("CompanyAccountant", fields: [accountantId], references: [id])
+  accountantName  String? // responsable contable externo (texto libre)
+  contactEmail    String?
+  contactPhone    String?
+  status          CompanyStatus @default(ACTIVA)
+  isDemoData      Boolean       @default(false) // RFC / domicilio son datos de ejemplo a sustituir
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  categories  CompanyCategory[]
+  documents   Document[]
+  records     Record[]
+  obligations Obligation[]
+  credentials FiscalCredential[]
+  grants      PermissionGrant[]
+}
+
+model Category {
+  id            String      @id @default(cuid())
+  module        ModuleKey
+  code          String      @unique // p.ej. balanzas-mensuales
+  name          String
+  description   String?
+  order         Int
+  periodicity   Periodicity
+  hasAmounts    Boolean     @default(false) // permite capturar importes
+  financialKey  String? // CXC, CXP, VENTAS... para indicadores
+  sensitive     Boolean     @default(false) // requiere permisos especiales
+  companies     CompanyCategory[]
+  documents     Document[]
+  records       Record[]
+  grants        PermissionGrant[]
+  obligations   Obligation[]
+}
+
+/// Carpeta base: Empresa × Categoría (12 × 27 = 324). Permite configurar por empresa
+/// si la categoría aplica (requisito documental) y su responsable.
+model CompanyCategory {
+  id            String   @id @default(cuid())
+  companyId     String
+  company       Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  categoryId    String
+  category      Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  applies       Boolean  @default(true)
+  responsibleId String?
+  responsible   User?    @relation(fields: [responsibleId], references: [id])
+  dueDay        Int? // día límite del mes siguiente para entrega (MENSUAL)
+  notes         String?
+
+  @@unique([companyId, categoryId])
+}
+
+// ---------------------------------------------------------------------------
+// Gestión documental
+// ---------------------------------------------------------------------------
+
+model Document {
+  id            String         @id @default(cuid())
+  companyId     String
+  company       Company        @relation(fields: [companyId], references: [id])
+  categoryId    String
+  category      Category       @relation(fields: [categoryId], references: [id])
+  fiscalYear    Int
+  month         Int? // 1..12; nulo = anual / sin periodo
+  title         String
+  description   String?
+  status        WorkflowStatus @default(BORRADOR)
+  responsibleId String?
+  responsible   User?          @relation("DocResponsible", fields: [responsibleId], references: [id])
+  uploadedById  String
+  uploadedBy    User           @relation("DocUploader", fields: [uploadedById], references: [id])
+  reviewedById  String?
+  reviewedBy    User?          @relation("DocReviewer", fields: [reviewedById], references: [id])
+  reviewedAt    DateTime?
+  reviewComment String?
+  issuedAt      DateTime? // fecha de emisión
+  expiresAt     DateTime? // vigencia
+  observations  String?
+  currentVersion Int           @default(1)
+  isDemo        Boolean        @default(false)
+  deletedAt     DateTime? // papelera
+  deletedById   String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  versions DocumentVersion[]
+
+  @@index([companyId, categoryId, fiscalYear, month])
+  @@index([status])
+  @@index([deletedAt])
+}
+
+model DocumentVersion {
+  id           String   @id @default(cuid())
+  documentId   String
+  document     Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  version      Int
+  storageKey   String
+  fileName     String
+  mimeType     String
+  size         Int
+  sha256       String
+  uploadedById String
+  uploadedBy   User     @relation(fields: [uploadedById], references: [id])
+  comment      String?
+  createdAt    DateTime @default(now())
+
+  @@unique([documentId, version])
+}
+
+// ---------------------------------------------------------------------------
+// Registros / movimientos con importes (base de indicadores financieros)
+// ---------------------------------------------------------------------------
+
+model Record {
+  id            String         @id @default(cuid())
+  companyId     String
+  company       Company        @relation(fields: [companyId], references: [id])
+  categoryId    String
+  category      Category       @relation(fields: [categoryId], references: [id])
+  fiscalYear    Int
+  month         Int
+  concept       String
+  reference     String?
+  amount        Decimal?       @db.Decimal(16, 2)
+  status        WorkflowStatus @default(BORRADOR)
+  responsibleId String?
+  responsible   User?          @relation("RecResponsible", fields: [responsibleId], references: [id])
+  createdById   String
+  createdBy     User           @relation("RecCreator", fields: [createdById], references: [id])
+  reviewedById  String?
+  reviewedBy    User?          @relation("RecReviewer", fields: [reviewedById], references: [id])
+  reviewedAt    DateTime?
+  reviewComment String?
+  observations  String?
+  isDemo        Boolean        @default(false)
+  deletedAt     DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([companyId, categoryId, fiscalYear, month])
+}
+
+// ---------------------------------------------------------------------------
+// Fiscal: obligaciones, certificados
+// ---------------------------------------------------------------------------
+
+model Obligation {
+  id             String           @id @default(cuid())
+  companyId      String?
+  company        Company?         @relation(fields: [companyId], references: [id])
+  categoryId     String?
+  category       Category?        @relation(fields: [categoryId], references: [id])
+  type           ObligationType
+  title          String
+  description    String?
+  dueDate        DateTime
+  fiscalYear     Int
+  month          Int?
+  status         ObligationStatus @default(PENDIENTE)
+  presentedAt    DateTime?
+  amountDeclared Decimal?         @db.Decimal(16, 2)
+  amountPaid     Decimal?         @db.Decimal(16, 2)
+  acuseDocumentId    String?
+  paymentDocumentId  String?
+  responsibleId  String?
+  responsible    User?            @relation(fields: [responsibleId], references: [id])
+  alertDays      Int[]            @default([30, 15, 7, 3, 1])
+  isDemo         Boolean          @default(false)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@index([dueDate])
+  @@index([companyId])
+}
+
+/// Certificados y credenciales fiscales. Nunca se guarda en texto plano información secreta:
+/// el campo secretCipher contiene datos cifrados con AES-256-GCM (clave ENCRYPTION_KEY).
+model FiscalCredential {
+  id            String         @id @default(cuid())
+  companyId     String
+  company       Company        @relation(fields: [companyId], references: [id])
+  type          CredentialType
+  label         String
+  serialNumber  String?
+  validFrom     DateTime?
+  validTo       DateTime?
+  secretCipher  String? // iv.tag.ciphertext en base64
+  documentId    String? // archivo .cer / acuse relacionado
+  notes         String?
+  isDemo        Boolean        @default(false)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Notificaciones, auditoría, configuración
+// ---------------------------------------------------------------------------
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String // VENCIMIENTO, REVISION, RECHAZO, VALIDACION, SISTEMA
+  severity  String   @default("info") // info, warning, danger, success
+  title     String
+  message   String
+  link      String?
+  dedupeKey String?
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, readAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  action    String
+  entity    String
+  entityId  String?
+  companyId String?
+  summary   String
+  details   Json?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([companyId])
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+/// Almacenamiento de archivos dentro de PostgreSQL (driver STORAGE_DRIVER=db).
+/// Útil en hosting sin disco persistente (Render + Supabase). Para volúmenes grandes use S3.
+model FileBlob {
+  key       String   @id
+  data      Bytes
+  mimeType  String
+  size      Int
+  createdAt DateTime @default(now())
+}
