@@ -9,6 +9,7 @@ export type AppSettings = {
   expiringDays: number;
   segregationOfDuties: boolean;
   maxUploadMb: number;
+  csfValidityDays: number;
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -19,6 +20,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   expiringDays: 30,
   segregationOfDuties: true,
   maxUploadMb: Number(process.env.MAX_UPLOAD_MB || 25),
+  csfValidityDays: 90,
 };
 
 export async function getSettings(): Promise<AppSettings> {

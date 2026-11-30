@@ -8,6 +8,9 @@ import { Card, CardPlainHead, DemoBadge, PageHeader, StatusBadge } from "@/compo
 import { fmtBytes, fmtDate, periodLabel } from "@/lib/format";
 import { AUDIT_ACTION_LABELS } from "@/lib/audit";
 import { DocumentDetailActions } from "./actions";
+import { CsfPanel } from "./csf-panel";
+import { razonSocialCompleta, type CsfData } from "@/lib/csf";
+import { systemPerms } from "@/lib/permissions";
 import { MODULES } from "@/lib/constants";
 
 export const metadata = { title: "Documento" };
@@ -77,6 +80,10 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
               )}
             </dl>
           </Card>
+          {(() => {
+            const csf = (doc.metadata as { csf?: CsfData } | null)?.csf;
+            return csf ? <CsfPanel docId={id} csf={csf} fullName={razonSocialCompleta(csf)} company={{ name: doc.company.name, rfc: doc.company.rfc, fiscalAddress: doc.company.fiscalAddress }} canApply={!doc.deletedAt && (systemPerms.manageCompanies(p) || can(p, "authorize", { companyId: doc.companyId, module: "FISCAL" }))} /> : null;
+          })()}
           <Card>
             <CardPlainHead title="Control de versiones" icon={<GitBranch size={18} />} />
             <table className="table">

@@ -10,6 +10,8 @@ import { audit } from "../audit";
 import { getSettings } from "../settings";
 import { notifyReviewers, notifyUser } from "./alerts";
 import { periodLabel } from "../format";
+import { readCsf, type CsfData } from "../csf";
+import type { Prisma as P } from "@prisma/client";
 
 export function scopeOf(doc: { companyId: string; categoryId: string; category: Category }) {
   return { companyId: doc.companyId, module: doc.category.module, categoryId: doc.categoryId, sensitive: doc.category.sensitive };
@@ -88,30 +90,48 @@ export async function createDocuments(p: Principal, input: NewDocInput, files: F
   await assertCan(p, "create", scope);
   if (!files.length) throw badRequest("Seleccione al menos un archivo");
   if (category.periodicity === "MENSUAL" && !input.month) throw badRequest("Seleccione el mes del periodo");
-  for (const f of files) await validateFile(f);
+  const settings = await getSettings();
+  // Constancias de situación fiscal: lectura automática y verificación de RFC
+  const csfByFile = new Map<File, CsfData | null>();
+  for (const f of files) {
+    const { buf, ext } = await validateFile(f);
+    if (category.code === "constancias-situacion-fiscal" && ext === "pdf") {
+      const csf = await readCsf(buf);
+      if (csf && company.rfc && csf.rfc !== company.rfc.toUpperCase())
+        throw badRequest(`La constancia "${f.name}" corresponde al RFC ${csf.rfc} (${csf.razonSocial ?? ""}), pero ${company.name} tiene registrado el RFC ${company.rfc}. Verifique la empresa seleccionada.`);
+      if (csf) {
+        const other = await prisma.company.findFirst({ where: { rfc: csf.rfc, NOT: { id: company.id } } });
+        if (other) throw badRequest(`La constancia "${f.name}" (RFC ${csf.rfc}) pertenece a ${other.name}, no a ${company.name}.`);
+      }
+      csfByFile.set(f, csf);
+    }
+  }
 
   const created = [];
   for (const file of files) {
-    const title = files.length === 1 && input.title ? input.title : file.name.replace(/\.[^.]+$/, "");
+    const csf = csfByFile.get(file) ?? null;
+    const csfIssued = csf?.fechaEmision ? new Date(`${csf.fechaEmision}T12:00:00`) : null;
+    const title = csf ? `Constancia de situación fiscal – ${csf.rfc} – ${csf.fechaEmision ?? ""}` : files.length === 1 && input.title ? input.title : file.name.replace(/\.[^.]+$/, "");
     const doc = await prisma.document.create({
       data: {
         companyId: company.id,
         categoryId: category.id,
-        fiscalYear: input.fiscalYear,
-        month: input.month,
+        fiscalYear: csfIssued ? csfIssued.getFullYear() : input.fiscalYear,
+        month: csfIssued ? csfIssued.getMonth() + 1 : input.month,
         title,
         description: input.description,
         responsibleId: input.responsibleId || null,
         observations: input.observations,
-        issuedAt: input.issuedAt,
-        expiresAt: input.expiresAt,
+        issuedAt: input.issuedAt ?? csfIssued,
+        expiresAt: input.expiresAt ?? (csfIssued ? new Date(csfIssued.getTime() + settings.csfValidityDays * 86400000) : null),
+        metadata: csf ? ({ type: "CSF", csf } as unknown as P.InputJsonValue) : undefined,
         uploadedById: p.id,
         status: input.submit ? "EN_REVISION" : "BORRADOR",
       },
     });
     await storeVersion(doc.id, company.id, 1, file, p.id, "Carga inicial");
     created.push(doc);
-    await audit({ userId: p.id, action: "CARGAR", entity: "Documento", entityId: doc.id, companyId: company.id, summary: `Cargó "${title}" en ${category.name} (${periodLabel(input.fiscalYear, input.month)})`, ip });
+    await audit({ userId: p.id, action: "CARGAR", entity: "Documento", entityId: doc.id, companyId: company.id, summary: `Cargó "${title}" en ${category.name} (${periodLabel(doc.fiscalYear, doc.month)})${csf ? ` · constancia leída automáticamente (RFC ${csf.rfc})` : ""}`, ip });
     if (input.submit)
       await notifyReviewers(scope, { title: `Documento por validar: ${title}`, message: `${company.shortName} · ${category.name} · ${periodLabel(input.fiscalYear, input.month)}`, link: `/documentos/${doc.id}`, dedupeKey: `rev:doc:${doc.id}:1` }, p.id);
     if (input.responsibleId && input.responsibleId !== p.id)

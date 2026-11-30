@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  serverExternalPackages: ["pdfkit", "exceljs", "@prisma/client", "bcryptjs"],
+  serverExternalPackages: ["pdfkit", "exceljs", "@prisma/client", "bcryptjs", "unpdf"],
   experimental: { serverActions: { bodySizeLimit: "50mb" } },
   async headers() {
     return [

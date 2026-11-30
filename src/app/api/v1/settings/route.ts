@@ -19,6 +19,7 @@ const schema = z.object({
   expiringDays: z.number().int().min(1).max(180).optional(),
   segregationOfDuties: z.boolean().optional(),
   maxUploadMb: z.number().int().min(1).max(100).optional(),
+  csfValidityDays: z.number().int().min(1).max(365).optional(),
 });
 
 export const PUT = handler(async (req) => {

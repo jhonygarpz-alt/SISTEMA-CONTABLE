@@ -238,6 +238,7 @@ model Document {
   expiresAt     DateTime? // vigencia
   observations  String?
   currentVersion Int           @default(1)
+  metadata      Json? // datos extraídos automáticamente (p. ej. constancia de situación fiscal)
   isDemo        Boolean        @default(false)
   deletedAt     DateTime? // papelera
   deletedById   String?
