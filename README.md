@@ -101,7 +101,7 @@ Abra http://localhost:3000. Usuarios de ejemplo (contraseña = `SEED_PASSWORD`, 
 
 ## Despliegue (Render + Supabase)
 
-1. **Supabase**: cree un proyecto y copie la cadena *Session pooler* (`postgresql://USUARIO.REF:CONTRASEÑA@aws-…pooler.supabase.com:5432/postgres`).
+1. **Supabase**: cree un proyecto y copie la cadena *Session pooler* desde el botón **Connect** (`postgresql://USUARIO.REF:CONTRASEÑA@aws-N-REGION.pooler.supabase.com:5432/postgres`). Use exactamente el host que muestra el panel: el número `aws-N` varía por proyecto (los proyectos recientes en us-east-1 usan `aws-2`); un host equivocado responde "tenant/user not found" y Prisma lo reporta como P1001.
 2. **Render**: nuevo *Web Service* desde este repositorio (o use `render.yaml` como Blueprint).
    - Build: `npm run render-build` (instala, genera Prisma, aplica migraciones, ejecuta la carga inicial idempotente y compila).
    - Start: `npm run start` · Health check: `/api/v1/health`.
