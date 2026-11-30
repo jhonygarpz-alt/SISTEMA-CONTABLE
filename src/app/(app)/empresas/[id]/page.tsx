@@ -78,7 +78,7 @@ export default async function CompanyFilePage({ params, searchParams }: { params
         </Card>
         <Card>
           <CardPlainHead title={`Cumplimiento documental ${year}`} icon={<Grid3x3 size={18} />} right={c && <LightPill light={c.light}>{fmtPct(c.pct)}</LightPill>} />
-          <div className="grid gap-4 p-4 sm:grid-cols-3">
+          <div className="grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-4">
             {MODULES.map((m) => (
               <Link key={m.key} href={`/modulos/${m.slug}?empresa=${id}&anio=${year}`} className="rounded-xl border border-slate-200 p-4 transition hover:border-institucional hover:shadow-card">
                 <p className="text-sm font-semibold text-marino">{m.name}</p>

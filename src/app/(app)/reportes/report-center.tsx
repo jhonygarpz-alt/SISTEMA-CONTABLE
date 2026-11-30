@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Building2, Calculator, FileSpreadsheet, Scale, FileWarning, FileClock, CalendarClock, Users, Coins, Crown, History, FileDown, Eye, Sheet, Lock } from "lucide-react";
+import { Building2, Calculator, FileSpreadsheet, Scale, FileWarning, FileClock, CalendarClock, Users, Coins, Crown, History, FileDown, Eye, Sheet, Lock, FileSearch } from "lucide-react";
 import { MONTHS, MODULES } from "@/lib/constants";
 import { Modal } from "@/components/client-ui";
 import { cn } from "@/lib/utils";
 
-const ICONS: Record<string, typeof Building2> = { building: Building2, calculator: Calculator, fiscal: FileSpreadsheet, scale: Scale, missing: FileWarning, expired: FileClock, calendar: CalendarClock, users: Users, money: Coins, executive: Crown, history: History };
+const ICONS: Record<string, typeof Building2> = { building: Building2, calculator: Calculator, fiscal: FileSpreadsheet, scale: Scale, missing: FileWarning, expired: FileClock, calendar: CalendarClock, users: Users, money: Coins, executive: Crown, history: History, audit: FileSearch };
 
 export function ReportCenter({ reports, companies, canExport }: { reports: { key: string; title: string; description: string; icon: string }[]; companies: { id: string; name: string }[]; canExport: boolean }) {
   const [companyId, setCompanyId] = useState("");

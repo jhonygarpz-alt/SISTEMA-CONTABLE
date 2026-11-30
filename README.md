@@ -14,7 +14,10 @@ Plataforma web multiempresa para centralizar, controlar y consultar la informaci
 ## Contenido de la versión 1
 
 - **15 pantallas**: inicio de sesión, dashboard general, catálogo de empresas, expediente por empresa, módulos contable/fiscal/legal (más vista por categoría), explorador documental (con papelera y detalle de documento), calendario, centro de notificaciones, centro de reportes, usuarios, permisos, bitácora de auditoría y configuración. Adicionales: bandeja de validación y búsqueda general.
-- **12 empresas** y **27 categorías** (18 contables, 6 fiscales, 3 legales) → **324 carpetas base** (empresa × categoría) configurables (aplica / responsable / día límite).
+- **12 empresas** y **34 categorías** en **4 módulos** → **408 carpetas base** (empresa × categoría), configurables (aplica / responsable / día límite):
+  - Base solicitada (27 → 324 carpetas): 18 contables, 6 fiscales, 3 legales.
+  - Ampliación solicitada por el equipo: *Comercio exterior (pedimentos)* en Contable (activa por defecto para Fluormex); *DIOT / Contabilidad electrónica*, *Buzón tributario / Actos administrativos activos* y *Saldos a favor (vaciados)* en Fiscal; módulo **Auditoría externa** (informe/dictamen, requerimientos y entregables, observaciones y seguimiento).
+- **Lectura automática de constancias de situación fiscal**: RFC, razón social, domicilio, emisión, actividades, régimen y obligaciones; bloqueo si el RFC no corresponde a la empresa; actualización del expediente con un clic.
 - **Jerarquía documental**: Empresa → Ejercicio fiscal → Módulo → Categoría → Periodo → Documento.
 - **Flujo de trabajo**: captura → enviar a revisión → validar / rechazar (con motivo) → corrección (nueva versión) → reenvío. Notificaciones en cada paso. Segregación de funciones configurable.
 - **Gestión documental**: carga múltiple y arrastrar/soltar (PDF, Excel, XML, Word, JPG, PNG con verificación de firma de archivo), vista previa, descarga individual y ZIP múltiple, versiones con SHA-256, historial, papelera y recuperación, exportación de expediente (ZIP + índice CSV), filtros avanzados.
@@ -22,7 +25,7 @@ Plataforma web multiempresa para centralizar, controlar y consultar la informaci
 - **Semáforo** Verde / Amarillo / Rojo / Gris calculado automáticamente por empresa, módulo, categoría y periodo.
 - **Calendario** mensual/semanal/diario; obligaciones fiscales generadas por ejercicio; alertas a 30, 15, 7, 3 y 1 día (configurables).
 - **Seguridad**: 9 perfiles, permisos por empresa/módulo/categoría × 8 acciones validados en servidor, sesiones revocables, bcrypt, AES‑256‑GCM para datos fiscales sensibles, bitácora de auditoría, respaldos.
-- **11 reportes** en PDF y Excel.
+- **12 reportes** en PDF y Excel (incluye Auditoría externa).
 
 > **Datos de demostración.** La carga inicial incluye documentos, registros con importes, obligaciones y certificados **de ejemplo**, marcados con la etiqueta **DEMO** en la interfaz y en los reportes. Las empresas son reales (nombres), pero su RFC y domicilio quedan "por capturar". Elimine los datos de ejemplo con `npm run db:purge-demo` antes de operar.
 

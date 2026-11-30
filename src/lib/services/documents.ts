@@ -1,3 +1,4 @@
+import type { ModuleKey } from "@prisma/client";
 import type { Category, Prisma } from "@prisma/client";
 import { prisma } from "../db";
 import { can, scopeWhere, type Principal } from "../permissions";
@@ -235,7 +236,7 @@ export async function readVersionFile(p: Principal, docId: string, version?: num
 export type DocFilters = {
   q?: string;
   companyId?: string;
-  module?: "CONTABLE" | "FISCAL" | "LEGAL";
+  module?: ModuleKey;
   categoryId?: string;
   year?: number;
   month?: number | "anual";

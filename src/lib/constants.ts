@@ -17,6 +17,7 @@ export const MODULES: { key: ModuleKey; slug: string; name: string; description:
   { key: "CONTABLE", slug: "contable", name: "Contable", description: "Balanzas, bancos, cuentas y registros contables" },
   { key: "FISCAL", slug: "fiscal", name: "Fiscal", description: "Certificados, constancias, opiniones y declaraciones" },
   { key: "LEGAL", slug: "legal", name: "Legal", description: "Volumétricos, actas, asambleas y confirmaciones" },
+  { key: "AUDITORIA", slug: "auditoria", name: "Auditoría externa", description: "Archivos de auditorías externas: informes, requerimientos y observaciones" },
 ];
 
 export function moduleBySlug(slug: string) {
@@ -37,9 +38,18 @@ export type CategoryDef = {
   description?: string;
   /** Para ANUAL: mes del ejercicio siguiente en que vence la entrega */
   annualDueMonth?: number;
+  /** Para MENSUAL: día límite del mes siguiente (si difiere del general) */
+  defaultDueDay?: number;
+  /** Empresas a las que aplica por defecto (si se omite, aplica a todas) */
+  appliesTo?: RegExp;
 };
 
-/** 27 categorías documentales (18 contables + 6 fiscales + 3 legales). */
+/**
+ * Categorías documentales.
+ * Base solicitada: 27 (18 contables + 6 fiscales + 3 legales).
+ * Ampliación solicitada por el equipo: Comercio exterior (contable); Buzón tributario, DIOT /
+ * Contabilidad electrónica y Saldos a favor (fiscal); módulo de Auditoría externa (3).
+ */
 export const CATEGORY_DEFS: CategoryDef[] = [
   // ---- Contable (18)
   { module: "CONTABLE", code: "balanzas-mensuales", name: "Balanzas mensuales", periodicity: "MENSUAL", description: "Balanza de comprobación mensual" },
@@ -60,6 +70,7 @@ export const CATEGORY_DEFS: CategoryDef[] = [
   { module: "CONTABLE", code: "anticipo-a-clientes", name: "Anticipo a clientes", periodicity: "MENSUAL", hasAmounts: true },
   { module: "CONTABLE", code: "capital", name: "Capital", periodicity: "ANUAL", hasAmounts: true, annualDueMonth: 3 },
   { module: "CONTABLE", code: "ventas", name: "Ventas", periodicity: "MENSUAL", hasAmounts: true, financialKey: "VENTAS" },
+  { module: "CONTABLE", code: "comercio-exterior-pedimentos", name: "Comercio exterior (pedimentos)", periodicity: "EVENTUAL", hasAmounts: true, appliesTo: /fluormex/i, description: "Pedimentos y su documentación: factura comercial, COVE, guía o BL, cuenta de gastos del agente aduanal y pago de contribuciones" },
   // ---- Fiscal (6)
   { module: "FISCAL", code: "certificados", name: "Certificados (FIEL, CIEC, e.firma)", periodicity: "VIGENCIA", sensitive: true, description: "Certificados digitales y credenciales fiscales (acceso restringido)" },
   { module: "FISCAL", code: "constancias-situacion-fiscal", name: "Constancias de situación fiscal", periodicity: "VIGENCIA" },
@@ -67,10 +78,17 @@ export const CATEGORY_DEFS: CategoryDef[] = [
   { module: "FISCAL", code: "declaraciones-provisionales", name: "Declaraciones provisionales", periodicity: "MENSUAL", hasAmounts: true, financialKey: "IMPUESTOS" },
   { module: "FISCAL", code: "declaracion-anual", name: "Declaración anual", periodicity: "ANUAL", hasAmounts: true, annualDueMonth: 3 },
   { module: "FISCAL", code: "imss-sar-infonavit-isn", name: "IMSS, SAR, INFONAVIT y 3% ISN", periodicity: "MENSUAL", hasAmounts: true, financialKey: "SEGURIDAD_SOCIAL" },
+  { module: "FISCAL", code: "diot-contabilidad-electronica", name: "DIOT / Contabilidad electrónica", periodicity: "MENSUAL", defaultDueDay: 28, description: "DIOT, balanza de comprobación y catálogo de cuentas en XML, con sus acuses" },
+  { module: "FISCAL", code: "buzon-tributario", name: "Buzón tributario / Actos administrativos activos", periodicity: "EVENTUAL", description: "Notificaciones, requerimientos, cartas invitación y actos de autoridad en proceso (registre la fecha límite de atención en Vigencia)" },
+  { module: "FISCAL", code: "saldos-a-favor", name: "Saldos a favor (vaciados)", periodicity: "EVENTUAL", hasAmounts: true, description: "Vaciados y papeles de trabajo de saldos a favor, devoluciones y compensaciones" },
   // ---- Legal (3)
   { module: "LEGAL", code: "volumetricos", name: "Volumétricos", periodicity: "MENSUAL", description: "Controles volumétricos de hidrocarburos" },
   { module: "LEGAL", code: "actas-y-asambleas", name: "Actas y asambleas", periodicity: "ANUAL", annualDueMonth: 4 },
   { module: "LEGAL", code: "confirmacion-abogados-consejo", name: "Confirmación de abogados y consejo", periodicity: "ANUAL", annualDueMonth: 3 },
+  // ---- Auditoría externa (3)
+  { module: "AUDITORIA", code: "auditoria-informe", name: "Informe / dictamen de auditoría", periodicity: "ANUAL", annualDueMonth: 6, description: "Estados financieros dictaminados, informe del auditor y carta de gerencia" },
+  { module: "AUDITORIA", code: "auditoria-requerimientos", name: "Requerimientos y entregables al auditor", periodicity: "EVENTUAL", description: "Solicitudes del auditor externo y la información entregada" },
+  { module: "AUDITORIA", code: "auditoria-observaciones", name: "Observaciones y seguimiento", periodicity: "EVENTUAL", description: "Cartas de observaciones, recomendaciones y su atención" },
 ];
 
 export const COMPANY_SEED = [
@@ -142,6 +160,7 @@ export const OBLIGATION_TYPE_LABELS: Record<string, string> = {
   REUNION: "Reunión",
   LEGAL: "Compromiso legal",
   ACTIVIDAD: "Actividad asignada",
+  AUDITORIA: "Auditoría externa",
 };
 
 export const ALLOWED_MIME: Record<string, string> = {
@@ -159,3 +178,10 @@ export const ALLOWED_MIME: Record<string, string> = {
 export const ALLOWED_EXT = Object.keys(ALLOWED_MIME);
 
 export const DEFAULT_ALERT_DAYS = [30, 15, 7, 3, 1];
+
+export const PERIODICITY_LABELS: Record<string, string> = {
+  MENSUAL: "Entrega mensual",
+  ANUAL: "Entrega anual",
+  VIGENCIA: "Control de vigencia",
+  EVENTUAL: "Registro por evento",
+};

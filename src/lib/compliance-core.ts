@@ -6,10 +6,13 @@
  * ROJO     vencida o fuera de plazo (sin documento validado después de la fecha límite / vigencia expirada)
  * GRIS     sin registrar (aún no exigible)
  *
+ * EVENTUAL (pedimentos, actos de autoridad, auditoría): no genera entregables exigibles; el semáforo
+ * refleja los asuntos abiertos (pendientes de validar / con fecha límite vencida).
+ *
  * % cumplimiento = periodos en VERDE / periodos exigibles.
  */
 export type Light = "VERDE" | "AMARILLO" | "ROJO" | "GRIS";
-export type PeriodicityLite = "MENSUAL" | "ANUAL" | "VIGENCIA";
+export type PeriodicityLite = "MENSUAL" | "ANUAL" | "VIGENCIA" | "EVENTUAL";
 export type DocStatusLite = "BORRADOR" | "EN_REVISION" | "VALIDADO" | "RECHAZADO";
 
 export type DocLite = {
@@ -82,6 +85,19 @@ export function evaluateCategory(docs: DocLite[], o: EvalOptions): CategoryResul
       const r = evalDeliverable(docs.filter((d) => d.fiscalYear === o.year), deadline, now, Math.max(warn, 30));
       periods.push({ key: `${o.year}`, month: null, ...r });
     }
+  } else if (o.periodicity === "EVENTUAL") {
+    const yearDocs = docs.filter((d) => d.fiscalYear === o.year);
+    const open = yearDocs.filter((d) => d.status !== "VALIDADO");
+    const overdue = open.filter((d) => d.expiresAt && d.expiresAt < now);
+    if (yearDocs.length)
+      periods.push({
+        key: `${o.year}-evento`,
+        month: null,
+        required: false,
+        deadline: null,
+        light: overdue.length ? "ROJO" : open.length ? "AMARILLO" : "VERDE",
+        reason: overdue.length ? `${overdue.length} asunto(s) con fecha límite vencida` : open.length ? `${open.length} asunto(s) en proceso` : `${yearDocs.length} registro(s) atendidos`,
+      });
   } else {
     // VIGENCIA: se considera el documento validado más reciente de cualquier ejercicio
     const validated = docs.filter((d) => d.status === "VALIDADO");

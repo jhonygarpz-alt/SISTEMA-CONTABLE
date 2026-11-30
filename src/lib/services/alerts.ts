@@ -1,3 +1,4 @@
+import type { ModuleKey } from "@prisma/client";
 import { prisma } from "../db";
 import { daysUntil, fmtDate } from "../format";
 import { getSettings } from "../settings";
@@ -41,11 +42,11 @@ export async function runAlerts(now = new Date()) {
   const since = new Date(now.getTime() - 60 * 86400000);
   let created = 0;
 
-  const watchers = (companyId: string | null, module: "CONTABLE" | "FISCAL" | "LEGAL", responsibleId?: string | null, categoryId?: string | null, sensitive = false) =>
+  const watchers = (companyId: string | null, module: ModuleKey, responsibleId?: string | null, categoryId?: string | null, sensitive = false) =>
     users.filter(
       (u) =>
         u.id === responsibleId ||
-        (["SUPERADMIN", "DIRECCION", `ADMIN_${module}`].includes(u.roleKey) &&
+        (["SUPERADMIN", "DIRECCION", `ADMIN_${module === "AUDITORIA" ? "CONTABLE" : module}`].includes(u.roleKey) &&
           can(u, "view", { companyId: companyId ?? undefined, module, categoryId: categoryId ?? undefined, sensitive })),
     );
 
@@ -57,7 +58,7 @@ export async function runAlerts(now = new Date()) {
     const days = daysUntil(o.dueDate, now);
     const bucket = alertBucket(days, o.alertDays.length ? o.alertDays : settings.alertDays);
     if (bucket == null) continue;
-    const module = o.category?.module ?? (["REUNION", "LEGAL"].includes(o.type) ? "LEGAL" : o.type === "ENTREGA_CONTABLE" ? "CONTABLE" : "FISCAL");
+    const module = o.category?.module ?? (["REUNION", "LEGAL"].includes(o.type) ? "LEGAL" : o.type === "AUDITORIA" ? "AUDITORIA" : o.type === "ENTREGA_CONTABLE" ? "CONTABLE" : "FISCAL");
     for (const u of watchers(o.companyId, module, o.responsibleId, o.categoryId, o.category?.sensitive)) {
       await notify(u.id, {
         kind: "VENCIMIENTO",
@@ -123,7 +124,7 @@ export async function runAlertsIfStale() {
 }
 
 /** Notificación de flujo de trabajo a usuarios que pueden validar el alcance */
-export async function notifyReviewers(scope: { companyId: string; module: "CONTABLE" | "FISCAL" | "LEGAL"; categoryId: string; sensitive: boolean }, n: { title: string; message: string; link: string; dedupeKey: string }, excludeUserId?: string) {
+export async function notifyReviewers(scope: { companyId: string; module: ModuleKey; categoryId: string; sensitive: boolean }, n: { title: string; message: string; link: string; dedupeKey: string }, excludeUserId?: string) {
   const users = await recipients();
   for (const u of users) {
     if (u.id === excludeUserId) continue;

@@ -15,6 +15,7 @@ export const REPORTS: { key: string; title: string; description: string; icon: s
   { key: "cumplimiento-contable", title: "Cumplimiento contable", description: "Detalle de las 18 categorías contables por empresa", icon: "calculator" },
   { key: "cumplimiento-fiscal", title: "Cumplimiento fiscal", description: "Certificados, constancias, opiniones y declaraciones", icon: "fiscal" },
   { key: "cumplimiento-legal", title: "Cumplimiento legal", description: "Volumétricos, actas y confirmaciones", icon: "scale" },
+  { key: "cumplimiento-auditoria", title: "Auditoría externa", description: "Informes, requerimientos y observaciones de auditoría por empresa", icon: "audit" },
   { key: "documentacion-faltante", title: "Documentación faltante", description: "Entregables exigibles sin documento validado", icon: "missing" },
   { key: "documentacion-vencida", title: "Documentación vencida", description: "Documentos y certificados con vigencia expirada o por vencer", icon: "expired" },
   { key: "obligaciones-proximas", title: "Obligaciones próximas", description: "Obligaciones pendientes en los próximos 60 días y atrasadas", icon: "calendar" },
@@ -57,12 +58,13 @@ export async function buildReport(p: Principal, key: string, f: ReportFilters): 
               { key: "contable", label: "Contable", align: "right" },
               { key: "fiscal", label: "Fiscal", align: "right" },
               { key: "legal", label: "Legal", align: "right" },
+              { key: "auditoria", label: "Auditoría", align: "right" },
               { key: "validados", label: "Validados", align: "right" },
               { key: "exigibles", label: "Exigibles", align: "right" },
               { key: "total", label: "Total", align: "right" },
               { key: "semaforo", label: "Semáforo", align: "center" },
             ],
-            rows: c.companies.map((x) => ({ n: x.number, empresa: x.name, contable: fmtPct(x.byModule.CONTABLE.pct), fiscal: fmtPct(x.byModule.FISCAL.pct), legal: fmtPct(x.byModule.LEGAL.pct), validados: x.fulfilled, exigibles: x.required, total: fmtPct(x.pct), semaforo: LIGHT_LABEL[x.light] })),
+            rows: c.companies.map((x) => ({ n: x.number, empresa: x.name, contable: fmtPct(x.byModule.CONTABLE.pct), fiscal: fmtPct(x.byModule.FISCAL.pct), legal: fmtPct(x.byModule.LEGAL.pct), auditoria: fmtPct(x.byModule.AUDITORIA.pct), validados: x.fulfilled, exigibles: x.required, total: fmtPct(x.pct), semaforo: LIGHT_LABEL[x.light] })),
           },
         ],
         notes: ["% = entregables con documento VALIDADO ÷ entregables exigibles (plazo vencido o con información).", "Semáforo agregado: Verde ≥ 95% sin atrasos · Amarillo ≥ 80% · Rojo < 80%."],
@@ -70,7 +72,8 @@ export async function buildReport(p: Principal, key: string, f: ReportFilters): 
     }
     case "cumplimiento-contable":
     case "cumplimiento-fiscal":
-    case "cumplimiento-legal": {
+    case "cumplimiento-legal":
+    case "cumplimiento-auditoria": {
       const module = key.split("-")[1].toUpperCase() as ModuleKey;
       const c = await complianceBy(module);
       const rows: ReportSection["rows"] = [];
@@ -207,6 +210,7 @@ export async function buildReport(p: Principal, key: string, f: ReportFilters): 
           { label: "Contable", value: fmtPct(c.byModule.CONTABLE.pct) },
           { label: "Fiscal", value: fmtPct(c.byModule.FISCAL.pct) },
           { label: "Legal", value: fmtPct(c.byModule.LEGAL.pct) },
+          { label: "Auditoría externa", value: fmtPct(c.byModule.AUDITORIA.pct) },
           { label: "Ventas acumuladas", value: fmtMoney(fin.ventasAnio) },
           { label: "Cuentas por cobrar", value: fmtMoney(fin.cxc) },
           { label: "Cuentas por pagar", value: fmtMoney(fin.cxp) },

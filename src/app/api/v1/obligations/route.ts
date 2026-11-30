@@ -14,7 +14,7 @@ export const GET = handler(async (req) => {
 const schema = z.object({
   companyId: z.string().nullable(),
   categoryId: z.string().nullable().optional(),
-  type: z.enum(["FISCAL", "CERTIFICADO", "ENTREGA_CONTABLE", "DECLARACION_MENSUAL", "DECLARACION_ANUAL", "RENOVACION", "REUNION", "LEGAL", "ACTIVIDAD"]),
+  type: z.enum(["FISCAL", "CERTIFICADO", "ENTREGA_CONTABLE", "DECLARACION_MENSUAL", "DECLARACION_ANUAL", "RENOVACION", "REUNION", "LEGAL", "ACTIVIDAD", "AUDITORIA"]),
   title: z.string().trim().min(3, "Capture un título").max(200),
   description: z.string().max(2000).nullable().optional(),
   dueDate: z.string().min(8, "Fecha obligatoria"),

@@ -43,8 +43,8 @@ Organización del código:
 | `PermissionGrant` | Concesiones por alcance (empresa/módulo/categoría nulos = todos) con 8 banderas |
 | `Session` | Sesiones de servidor (hash del token, IP, agente, expiración, revocación) |
 | `Company` | Empresas (razón social, RFC, domicilio, representante, responsable, contacto, estatus) |
-| `Category` | 27 categorías: módulo, periodicidad (MENSUAL/ANUAL/VIGENCIA), importes, clave financiera, sensibilidad |
-| `CompanyCategory` | 324 carpetas base: si aplica, responsable, día límite y notas por empresa |
+| `Category` | 34 categorías en 4 módulos (Contable, Fiscal, Legal, Auditoría externa): periodicidad (MENSUAL/ANUAL/VIGENCIA/EVENTUAL), importes, clave financiera, sensibilidad |
+| `CompanyCategory` | 408 carpetas base: si aplica, responsable, día límite y notas por empresa |
 | `Document` | Documento: empresa, categoría, ejercicio, mes, estatus de flujo, responsable, revisor, emisión, vigencia, papelera |
 | `DocumentVersion` | Versiones: archivo, tipo, tamaño, SHA-256, usuario, comentario |
 | `FileBlob` | Binarios cuando `STORAGE_DRIVER=db` |
@@ -74,6 +74,11 @@ Por empresa × categoría × periodo (`src/lib/compliance-core.ts`):
 | MENSUAL | Cada mes iniciado; fecha límite = día configurado (17 por defecto) del mes siguiente | Documento validado | En revisión; borrador/rechazado en plazo; sin documento y faltan ≤ 7 días | Sin validar tras la fecha límite | Sin documento y aún no exigible |
 | ANUAL | Ejercicio; límite = fin del mes configurado del año siguiente | Validado | Pendiente en plazo | Vencido | No exigible |
 | VIGENCIA | Siempre | Documento validado vigente | Vence en ≤ 30 días / en revisión | Vencido | Sin registrar |
+| EVENTUAL | No genera entregables (no afecta el %) | Asuntos atendidos (validados) | Asuntos en proceso | Asunto abierto con fecha límite (Vigencia) vencida | Sin registros |
+
+Categorías EVENTUAL: Comercio exterior (pedimentos), Buzón tributario / Actos administrativos activos, Saldos a favor, Requerimientos y Observaciones de auditoría. El calendario fiscal generado incluye DIOT (último día del mes siguiente) y Contabilidad electrónica (día 3 del segundo mes posterior).
+
+**Constancias de situación fiscal**: al cargar un PDF del SAT en la categoría se extraen RFC, razón social, régimen, domicilio, fecha de emisión, actividades, regímenes y obligaciones (`src/lib/csf.ts`); se rechaza si el RFC pertenece a otra empresa; la vigencia se calcula desde la emisión (90 días, configurable).
 
 - **% de cumplimiento** = periodos en verde ÷ periodos exigibles (categorías marcadas "no aplica" se excluyen).
 - **Semáforo agregado** (empresa, módulo, consolidado): Verde ≥ 95% sin atrasos, Amarillo ≥ 80%, Rojo < 80%, Gris sin exigibles.

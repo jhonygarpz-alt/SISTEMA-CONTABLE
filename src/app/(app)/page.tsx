@@ -88,25 +88,25 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
       )}
 
       {/* --------------------------------------------------------------- Pestañas de módulo */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:w-[calc(66.666%-0.5rem)]">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {MODULES.map((m) => {
           const Icon = MODULE_ICON[m.key];
           const active = m.key === tabModule;
           return (
-            <Link key={m.key} href={`/?modulo=${m.slug}${companyParam}&anio=${year}${month ? `&mes=${month}` : ""}`} scroll={false} className={cn("flex items-center justify-center gap-3 rounded-xl border px-4 py-4 text-lg font-bold transition-all", active ? "border-institucional bg-gradient-to-b from-institucional to-institucional-600 text-marino shadow-[0_6px_18px_rgba(128,191,66,.35)]" : "border-slate-200 bg-white text-marino hover:-translate-y-0.5 hover:shadow-card")}>
-              <Icon size={28} strokeWidth={1.6} /> {m.name}
+            <Link key={m.key} href={`/?modulo=${m.slug}${companyParam}&anio=${year}${month ? `&mes=${month}` : ""}`} scroll={false} className={cn("flex items-center justify-center gap-2.5 rounded-xl border px-3 py-4 text-center text-[17px] font-bold leading-tight transition-all", active ? "border-institucional bg-gradient-to-b from-institucional to-institucional-600 text-marino shadow-[0_6px_18px_rgba(128,191,66,.35)]" : "border-slate-200 bg-white text-marino hover:-translate-y-0.5 hover:shadow-card")}>
+              <Icon size={26} strokeWidth={1.6} className="shrink-0" /> {m.key === "AUDITORIA" ? "Auditoría" : m.name}
             </Link>
           );
         })}
-        <Link href="/reportes" className="flex items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-4 text-lg font-bold text-marino transition-all hover:-translate-y-0.5 hover:shadow-card">
-          <BarChart3 size={28} strokeWidth={1.6} /> Reportes
+        <Link href="/reportes" className="flex items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-4 text-[17px] font-bold text-marino transition-all hover:-translate-y-0.5 hover:shadow-card">
+          <BarChart3 size={26} strokeWidth={1.6} /> Reportes
         </Link>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-3">
         {/* --------------------------------------------------------------- Módulos */}
         <Card className="lg:col-span-1 xl:col-span-1">
-          <CardHead title={`Módulos ${MODULES.find((m) => m.key === tabModule)!.name === "Contable" ? "Contables" : MODULES.find((m) => m.key === tabModule)!.name === "Fiscal" ? "Fiscales" : "Legales"}`} icon={(() => { const I = MODULE_ICON[tabModule]; return <I size={20} />; })()} right={<Link href={`/modulos/${tab}`} className="hover:underline">Abrir módulo ›</Link>} />
+          <CardHead title={{ CONTABLE: "Módulos Contables", FISCAL: "Módulos Fiscales", LEGAL: "Módulos Legales", AUDITORIA: "Auditoría externa" }[tabModule]} icon={(() => { const I = MODULE_ICON[tabModule]; return <I size={20} />; })()} right={<Link href={`/modulos/${tab}`} className="hover:underline">Abrir módulo ›</Link>} />
           <div className="grid grid-cols-2 gap-2.5 p-3 sm:grid-cols-3 lg:grid-cols-2 2xl:grid-cols-3">
             {tabCats.map((c, i) => {
               const r = focus ? focus.categories[c.id] : null;

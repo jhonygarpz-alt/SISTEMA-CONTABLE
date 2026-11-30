@@ -20,6 +20,7 @@ const TYPE_COLOR: Record<string, string> = {
   REUNION: "border-l-[#9B5BB5] bg-purple-50",
   LEGAL: "border-l-[#9B5BB5] bg-purple-50",
   ACTIVIDAD: "border-l-slate-500 bg-slate-100",
+  AUDITORIA: "border-l-teal-600 bg-teal-50",
 };
 const DAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

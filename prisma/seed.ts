@@ -53,6 +53,13 @@ function demoPdf(title: string, subtitle: string): Promise<Buffer> {
   });
 }
 
+/** Aplicabilidad por defecto de una categoría a una empresa */
+function appliesTo(code: string, companyName: string, fuel: boolean) {
+  if (code === "volumetricos") return fuel;
+  const def = CATEGORY_DEFS.find((c) => c.code === code);
+  return def?.appliesTo ? def.appliesTo.test(companyName) : true;
+}
+
 async function main() {
   console.log("▸ Roles");
   for (const r of ROLE_DEFS) await prisma.role.upsert({ where: { key: r.key }, create: { ...r }, update: { name: r.name, description: r.description } });
@@ -107,10 +114,10 @@ async function main() {
     companies.push(c);
     const fuel = /petroleum|autotanques|transenergy/i.test(name);
     for (const cat of categories) {
-      const responsible = cat.module === "CONTABLE" ? users.ADMIN_CONTABLE : cat.module === "FISCAL" ? users.ADMIN_FISCAL : users.ADMIN_LEGAL;
+      const responsible = cat.module === "FISCAL" ? users.ADMIN_FISCAL : cat.module === "LEGAL" ? users.ADMIN_LEGAL : users.ADMIN_CONTABLE;
       await prisma.companyCategory.upsert({
         where: { companyId_categoryId: { companyId: c.id, categoryId: cat.id } },
-        create: { companyId: c.id, categoryId: cat.id, applies: cat.code === "volumetricos" ? fuel : true, responsibleId: responsible ?? null },
+        create: { companyId: c.id, categoryId: cat.id, applies: appliesTo(cat.code, name, fuel), responsibleId: responsible ?? null },
         update: {},
       });
     }
@@ -145,8 +152,8 @@ async function main() {
     const coverage = 0.8 + r() * 0.19; // cada empresa con un nivel distinto de cumplimiento
     const docs: { categoryId: string; fiscalYear: number; month: number | null; title: string; status: WorkflowStatus; expiresAt?: Date | null; issuedAt?: Date | null; responsibleId?: string }[] = [];
     for (const cat of categories) {
-      if (cat.code === "volumetricos" && !/petroleum|autotanques|transenergy/i.test(co.name)) continue;
-      const responsibleId = cat.module === "CONTABLE" ? users.ADMIN_CONTABLE : cat.module === "FISCAL" ? users.ADMIN_FISCAL : users.ADMIN_LEGAL;
+      if (!appliesTo(cat.code, co.name, /petroleum|autotanques|transenergy/i.test(co.name))) continue;
+      const responsibleId = cat.module === "FISCAL" ? users.ADMIN_FISCAL : cat.module === "LEGAL" ? users.ADMIN_LEGAL : users.ADMIN_CONTABLE;
       if (cat.periodicity === "MENSUAL") {
         for (const y of [YEAR - 1, YEAR]) {
           const last = y < YEAR ? 12 : currentMonth;
@@ -163,6 +170,14 @@ async function main() {
         }
       } else if (cat.periodicity === "ANUAL") {
         if (r() < 0.9) docs.push({ categoryId: cat.id, fiscalYear: YEAR - 1, month: null, title: `${cat.name} – Ejercicio ${YEAR - 1}`, status: "VALIDADO", responsibleId });
+      } else if (cat.periodicity === "EVENTUAL") {
+        if (!appliesTo(cat.code, co.name, /petroleum|autotanques|transenergy/i.test(co.name))) continue;
+        const n = Math.floor(r() * 3);
+        for (let k = 0; k < n; k++) {
+          const m = 1 + Math.floor(r() * Math.max(currentMonth - 1, 1));
+          const open = r() < 0.35;
+          docs.push({ categoryId: cat.id, fiscalYear: YEAR, month: m, title: `${cat.name} – asunto ${k + 1} (${MONTHS[m - 1]})`, status: open ? "EN_REVISION" : "VALIDADO", expiresAt: open ? new Date(NOW.getTime() + (3 + r() * 25) * 86400000) : null, responsibleId });
+        }
       } else {
         // VIGENCIA
         const roll = r();

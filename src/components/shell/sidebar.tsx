@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Home, Building2, Calculator, FileSpreadsheet, Scale, FolderOpen, BarChart3, CalendarDays, AlertTriangle, Settings,
-  Users, ShieldCheck, ScrollText, ClipboardCheck, X,
+  Users, ShieldCheck, ScrollText, ClipboardCheck, X, FileSearch,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LogoMark } from "../logo";
@@ -20,6 +20,7 @@ export function Sidebar({ flags, open, onClose }: { flags: NavFlags; open: boole
     { href: "/modulos/contable", label: "Contable", icon: Calculator },
     { href: "/modulos/fiscal", label: "Fiscal", icon: FileSpreadsheet },
     { href: "/modulos/legal", label: "Legal", icon: Scale },
+    { href: "/modulos/auditoria", label: "Auditoría externa", icon: FileSearch },
     { href: "/documentos", label: "Documentos", icon: FolderOpen },
     { href: "/validaciones", label: "Validaciones", icon: ClipboardCheck, badge: flags.pendingReview },
     { href: "/reportes", label: "Reportes", icon: BarChart3 },

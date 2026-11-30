@@ -10,7 +10,7 @@ import { Card, CardHead, CardPlainHead, LightDot, LightLegend, LightPill, PageHe
 import { CompanySelect } from "@/components/company-select";
 import { FilterSelect } from "@/components/client-ui";
 import { MODULE_ICON, categoryIcon } from "@/components/icons";
-import { moduleBySlug, MONTHS_SHORT } from "@/lib/constants";
+import { moduleBySlug, MONTHS_SHORT, PERIODICITY_LABELS } from "@/lib/constants";
 import { daysUntil, fmtDate, fmtMoney, fmtPct } from "@/lib/format";
 import { cn, toNumber } from "@/lib/utils";
 import { CredentialsPanel, GenerateCalendarButton } from "./fiscal-panels";
@@ -38,7 +38,7 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
             status: "PENDIENTE",
             dueDate: { lte: new Date(Date.now() + 45 * 86400000) },
             ...(scope.company ? { companyId: scope.company.id } : {}),
-            type: mod.key === "FISCAL" ? { in: ["FISCAL", "DECLARACION_MENSUAL", "DECLARACION_ANUAL", "CERTIFICADO", "RENOVACION"] } : mod.key === "LEGAL" ? { in: ["LEGAL", "REUNION"] } : { in: ["ENTREGA_CONTABLE"] },
+            type: mod.key === "FISCAL" ? { in: ["FISCAL", "DECLARACION_MENSUAL", "DECLARACION_ANUAL", "CERTIFICADO", "RENOVACION"] } : mod.key === "LEGAL" ? { in: ["LEGAL", "REUNION"] } : mod.key === "AUDITORIA" ? { in: ["AUDITORIA"] } : { in: ["ENTREGA_CONTABLE"] },
           },
           orderBy: { dueDate: "asc" },
           take: 12,
@@ -92,7 +92,7 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-institucional-50 text-institucional-700 group-hover:bg-institucional group-hover:text-white"><CIcon size={20} /></span>
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold leading-tight text-marino">{c.name}</p>
-                      <p className="text-xs text-slate-500">{c.periodicity === "MENSUAL" ? "Entrega mensual" : c.periodicity === "ANUAL" ? "Entrega anual" : "Control de vigencia"}{c.sensitive ? " · Acceso restringido" : ""}</p>
+                      <p className="text-xs text-slate-500">{PERIODICITY_LABELS[c.periodicity]}{c.sensitive ? " · Acceso restringido" : ""}</p>
                     </div>
                     {r.applies ? <LightPill light={r.light}>{fmtPct(r.pct)}</LightPill> : <span className="badge bg-slate-100 text-slate-500">No aplica</span>}
                   </div>
@@ -109,6 +109,7 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
                       })}
                     </div>
                   )}
+                  {c.periodicity !== "MENSUAL" && r.applies && c.periodicity === "EVENTUAL" && !r.periods.length && <p className="mt-3 text-xs text-slate-400">Sin registros en el ejercicio</p>}
                   {c.periodicity !== "MENSUAL" && r.applies && <p className="mt-3 text-xs text-slate-500">{r.periods[0]?.reason ?? "No exigible aún"}{r.periods[0]?.deadline ? ` · ${fmtDate(r.periods[0].deadline)}` : ""}</p>}
                 </Link>
               );
@@ -153,7 +154,7 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
       {obligations.length > 0 || mod.key === "FISCAL" ? (
         <Card>
           <CardPlainHead
-            title={mod.key === "FISCAL" ? "Obligaciones fiscales pendientes" : mod.key === "LEGAL" ? "Compromisos legales" : "Entregas de información contable"}
+            title={mod.key === "FISCAL" ? "Obligaciones fiscales pendientes" : mod.key === "LEGAL" ? "Compromisos legales" : mod.key === "AUDITORIA" ? "Compromisos de auditoría" : "Entregas de información contable"}
             icon={<CalendarClock size={18} />}
             subtitle="Atrasadas y próximas 45 días"
             right={

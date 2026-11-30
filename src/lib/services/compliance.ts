@@ -26,6 +26,10 @@ export async function getCategories() {
   return prisma.category.findMany({ orderBy: [{ module: "asc" }, { order: "asc" }] });
 }
 
+export function defaultDueDayOf(code: string) {
+  return CATEGORY_DEFS.find((c) => c.code === code)?.defaultDueDay;
+}
+
 export function annualDueMonth(code: string) {
   return CATEGORY_DEFS.find((c) => c.code === code)?.annualDueMonth;
 }
@@ -66,8 +70,8 @@ export async function computeCompliance(
   }
 
   const results: CompanyCompliance[] = companies.map((co) => {
-    const byModule = { CONTABLE: emptyAgg(), FISCAL: emptyAgg(), LEGAL: emptyAgg() } as Record<ModuleKey, ModuleAgg>;
-    const lightsByModule: Record<string, Light[]> = { CONTABLE: [], FISCAL: [], LEGAL: [] };
+    const byModule = { CONTABLE: emptyAgg(), FISCAL: emptyAgg(), LEGAL: emptyAgg(), AUDITORIA: emptyAgg() } as Record<ModuleKey, ModuleAgg>;
+    const lightsByModule: Record<string, Light[]> = { CONTABLE: [], FISCAL: [], LEGAL: [], AUDITORIA: [] };
     const cats: CompanyCompliance["categories"] = {};
     for (const cat of categories) {
       if (!can(p, "view", { companyId: co.id, module: cat.module, categoryId: cat.id, sensitive: cat.sensitive })) continue;
@@ -77,7 +81,7 @@ export async function computeCompliance(
         periodicity: cat.periodicity,
         year: opts.year,
         months: opts.month ? [opts.month] : undefined,
-        dueDay: cc?.dueDay ?? settings.defaultDueDay,
+        dueDay: cc?.dueDay ?? defaultDueDayOf(cat.code) ?? settings.defaultDueDay,
         annualDueMonth: annualDueMonth(cat.code),
         warnDays: settings.warnDays,
         expiringDays: settings.expiringDays,
@@ -114,7 +118,7 @@ export async function computeCompliance(
     };
   });
 
-  const consolidated = { CONTABLE: emptyAgg(), FISCAL: emptyAgg(), LEGAL: emptyAgg() } as Record<ModuleKey, ModuleAgg>;
+  const consolidated = { CONTABLE: emptyAgg(), FISCAL: emptyAgg(), LEGAL: emptyAgg(), AUDITORIA: emptyAgg() } as Record<ModuleKey, ModuleAgg>;
   for (const r of results)
     for (const m of Object.keys(consolidated) as ModuleKey[]) {
       consolidated[m].required += r.byModule[m].required;

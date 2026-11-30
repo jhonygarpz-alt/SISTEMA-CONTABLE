@@ -1,11 +1,13 @@
 "use client";
 
+import type { ModuleKey } from "@prisma/client";
+
 import { useState } from "react";
 import { Plus, RotateCcw, Save, Trash2, Info } from "lucide-react";
 import { apiFetch, useMutation } from "@/components/client-ui";
 import { ACTIONS, ACTION_FIELD, ACTION_LABELS, MODULES } from "@/lib/constants";
 
-type G = { companyId: string | null; module: "CONTABLE" | "FISCAL" | "LEGAL" | null; categoryId: string | null; canView: boolean; canCreate: boolean; canEdit: boolean; canDelete: boolean; canDownload: boolean; canValidate: boolean; canAuthorize: boolean; canExport: boolean };
+type G = { companyId: string | null; module: ModuleKey | null; categoryId: string | null; canView: boolean; canCreate: boolean; canEdit: boolean; canDelete: boolean; canDownload: boolean; canValidate: boolean; canAuthorize: boolean; canExport: boolean };
 
 const empty = (): G => ({ companyId: null, module: null, categoryId: null, canView: true, canCreate: false, canEdit: false, canDelete: false, canDownload: false, canValidate: false, canAuthorize: false, canExport: false });
 

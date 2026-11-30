@@ -17,7 +17,7 @@ export function CompanyForm({ users, company }: { users: { id: string; name: str
     const body = Object.fromEntries(Object.entries(f).filter(([k]) => k in init).map(([k, v]) => [k, v === "" ? null : v]));
     body.name = f.name;
     if (!body.shortName) delete body.shortName;
-    const ok = await run(() => apiFetch(company ? `/api/v1/companies/${company.id}` : "/api/v1/companies", { method: company ? "PATCH" : "POST", body }), company ? "Empresa actualizada" : "Empresa registrada con sus 27 carpetas base");
+    const ok = await run(() => apiFetch(company ? `/api/v1/companies/${company.id}` : "/api/v1/companies", { method: company ? "PATCH" : "POST", body }), company ? "Empresa actualizada" : "Empresa registrada con sus carpetas base");
     if (ok) setOpen(false);
   }
 

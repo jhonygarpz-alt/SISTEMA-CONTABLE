@@ -6,6 +6,7 @@ import { forbidden } from "@/lib/errors";
 import { audit } from "@/lib/audit";
 import { shortCompanyName } from "@/lib/utils";
 import { companySchema } from "@/lib/validation";
+import { CATEGORY_DEFS } from "@/lib/constants";
 
 
 export const GET = handler(async () => {
@@ -25,7 +26,7 @@ export const POST = handler(async (req) => {
       ...b,
       shortName: b.shortName || shortCompanyName(b.name),
       number: (last._max.number ?? 0) + 1,
-      categories: { create: categories.map((c) => ({ categoryId: c.id, applies: c.code !== "volumetricos" })) },
+      categories: { create: categories.map((c) => { const def = CATEGORY_DEFS.find((d) => d.code === c.code); return { categoryId: c.id, applies: c.code === "volumetricos" ? false : def?.appliesTo ? def.appliesTo.test(b.name) : true }; }) },
     },
   });
   await audit({ userId: p.id, action: "CREAR", entity: "Empresa", entityId: company.id, companyId: company.id, summary: `Registró la empresa ${company.name} con ${categories.length} carpetas base`, ip: ipOf(req) });

@@ -137,11 +137,11 @@ export function roleTemplate(role: RoleKey, sensitiveCategoryIds: string[]): Tem
     case "DIRECCION":
       return [g(null, f({ canView: true, canDownload: true, canExport: true, canAuthorize: true, canValidate: true })), ...sensitive(f({ canView: true, canDownload: true, canAuthorize: true }))];
     case "ADMIN_CONTABLE":
-      return [g("CONTABLE", ALL), g("FISCAL", READ), g("LEGAL", READ)];
+      return [g("CONTABLE", ALL), g("AUDITORIA", ALL), g("FISCAL", READ), g("LEGAL", READ)];
     case "ADMIN_FISCAL":
-      return [g("FISCAL", ALL), ...sensitive(ALL), g("CONTABLE", READ), g("LEGAL", READ)];
+      return [g("FISCAL", ALL), ...sensitive(ALL), g("CONTABLE", READ), g("LEGAL", READ), g("AUDITORIA", READ)];
     case "ADMIN_LEGAL":
-      return [g("LEGAL", ALL), g("CONTABLE", READ), g("FISCAL", READ)];
+      return [g("LEGAL", ALL), g("CONTABLE", READ), g("FISCAL", READ), g("AUDITORIA", READ)];
     case "CAPTURISTA":
       return [g(null, f({ canView: true, canCreate: true, canEdit: true, canDownload: true }))];
     case "REVISOR":

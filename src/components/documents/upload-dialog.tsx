@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { UploadCloud, FileText, X, Upload } from "lucide-react";
 import { Modal, apiFetch, useMutation } from "../client-ui";
-import { MONTHS } from "@/lib/constants";
+import { MODULES, MONTHS } from "@/lib/constants";
 import { fmtBytes } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -130,9 +130,9 @@ export function UploadDialog({
           <div>
             <label className="label">Categoría</label>
             <select className="input" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-              {["CONTABLE", "FISCAL", "LEGAL"].map((m) => (
-                <optgroup key={m} label={m.charAt(0) + m.slice(1).toLowerCase()}>
-                  {categories.filter((c) => c.module === m).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              {MODULES.map((m) => (
+                <optgroup key={m.key} label={m.name}>
+                  {categories.filter((c) => c.module === m.key).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </optgroup>
               ))}
             </select>

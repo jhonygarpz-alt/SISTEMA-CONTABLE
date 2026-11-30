@@ -16,7 +16,7 @@ import { DocumentTable } from "@/components/documents/document-table";
 import { UploadDialog } from "@/components/documents/upload-dialog";
 import { SimpleMonthlyBars } from "@/components/charts";
 import { categoryIcon } from "@/components/icons";
-import { MONTHS, MONTHS_SHORT, moduleBySlug } from "@/lib/constants";
+import { MONTHS, MONTHS_SHORT, moduleBySlug, PERIODICITY_LABELS } from "@/lib/constants";
 import { fmtDate, fmtMoney, fmtPct } from "@/lib/format";
 import { cn, toNumber } from "@/lib/utils";
 import { getSettings } from "@/lib/settings";
@@ -37,7 +37,7 @@ export default async function CategoryPage({ params, searchParams }: { params: P
   const header = (
     <PageHeader
       title={category.name}
-      subtitle={`${mod.name} · ${category.periodicity === "MENSUAL" ? "Entrega mensual" : category.periodicity === "ANUAL" ? "Entrega anual" : "Control de vigencia"}${category.description ? ` · ${category.description}` : ""}`}
+      subtitle={`${mod.name} · ${PERIODICITY_LABELS[category.periodicity]}${category.description ? ` · ${category.description}` : ""}`}
       icon={<CIcon size={26} />}
       breadcrumb={[{ label: mod.name, href: `/modulos/${mod.slug}` }, { label: category.name }]}
       actions={
@@ -111,7 +111,7 @@ export default async function CategoryPage({ params, searchParams }: { params: P
           </div>
         ) : (
           <div className="p-4 text-sm text-slate-600">
-            {r?.periods[0] ? <><LightPill light={r.periods[0].light}>{r.periods[0].reason}</LightPill> {r.periods[0].deadline && <span className="ml-2 text-xs text-slate-500">{category.periodicity === "VIGENCIA" ? "Vigencia" : "Fecha límite"}: {fmtDate(r.periods[0].deadline)}</span>}</> : "Sin entregables exigibles para el ejercicio seleccionado."}
+            {r?.periods[0] ? <><LightPill light={r.periods[0].light}>{r.periods[0].reason}</LightPill> {r.periods[0].deadline && <span className="ml-2 text-xs text-slate-500">{category.periodicity === "VIGENCIA" ? "Vigencia" : "Fecha límite"}: {fmtDate(r.periods[0].deadline)}</span>}</> : category.periodicity === "EVENTUAL" ? "Registro por evento: no genera entregables exigibles. Registre cada asunto y su fecha límite de atención en Vigencia para recibir alertas." : "Sin entregables exigibles para el ejercicio seleccionado."}
           </div>
         )}
       </Card>

@@ -9,7 +9,7 @@ import type { RoleKey } from "@/lib/constants";
 
 const grant = z.object({
   companyId: z.string().nullable(),
-  module: z.enum(["CONTABLE", "FISCAL", "LEGAL"]).nullable(),
+  module: z.enum(["CONTABLE", "FISCAL", "LEGAL", "AUDITORIA"]).nullable(),
   categoryId: z.string().nullable(),
   canView: z.boolean(),
   canCreate: z.boolean(),

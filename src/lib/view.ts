@@ -1,3 +1,4 @@
+import type { ModuleKey } from "@prisma/client";
 import "server-only";
 import { prisma } from "./db";
 import { can, type Principal } from "./permissions";
@@ -18,7 +19,7 @@ type DocItem = {
   deletedAt: Date | null;
   currentVersion: number;
   company: { shortName: string };
-  category: { name: string; module: "CONTABLE" | "FISCAL" | "LEGAL"; sensitive?: boolean };
+  category: { name: string; module: ModuleKey; sensitive?: boolean };
   responsible?: { name: string } | null;
   uploadedBy?: { name: string } | null;
   versions?: { fileName: string; mimeType: string; size: number; version: number }[];

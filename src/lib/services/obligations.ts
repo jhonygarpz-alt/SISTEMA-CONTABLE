@@ -1,3 +1,4 @@
+import type { ModuleKey } from "@prisma/client";
 import type { ObligationType, Prisma } from "@prisma/client";
 import { prisma } from "../db";
 import { can, obligationScopeWhere, type Principal } from "../permissions";
@@ -6,9 +7,10 @@ import { audit } from "../audit";
 import { MONTHS } from "../constants";
 import { getSettings } from "../settings";
 
-function moduleForType(t: ObligationType): "CONTABLE" | "FISCAL" | "LEGAL" {
+function moduleForType(t: ObligationType): ModuleKey {
   if (t === "ENTREGA_CONTABLE") return "CONTABLE";
   if (t === "LEGAL" || t === "REUNION") return "LEGAL";
+  if (t === "AUDITORIA") return "AUDITORIA";
   return "FISCAL";
 }
 
@@ -86,11 +88,12 @@ export async function deleteObligation(p: Principal, id: string, ip?: string | n
  */
 export async function generateFiscalCalendar(companyId: string, year: number, opts: { isDemo?: boolean; responsibleId?: string | null } = {}) {
   const settings = await getSettings();
-  const cats = await prisma.category.findMany({ where: { code: { in: ["declaraciones-provisionales", "imss-sar-infonavit-isn", "declaracion-anual", "balanzas-mensuales"] } } });
+  const cats = await prisma.category.findMany({ where: { code: { in: ["declaraciones-provisionales", "imss-sar-infonavit-isn", "declaracion-anual", "balanzas-mensuales", "diot-contabilidad-electronica"] } } });
   const ccs = await prisma.companyCategory.findMany({ where: { companyId, categoryId: { in: cats.map((c) => c.id) } } });
   const catBy = (code: string) => cats.find((c) => c.code === code)!;
+  const has = (code: string) => cats.some((c) => c.code === code);
   const dueDayOf = (code: string) => ccs.find((x) => x.categoryId === catBy(code).id)?.dueDay ?? settings.defaultDueDay;
-  const applies = (code: string) => ccs.find((x) => x.categoryId === catBy(code).id)?.applies ?? true;
+  const applies = (code: string) => has(code) && (ccs.find((x) => x.categoryId === catBy(code).id)?.applies ?? true);
 
   const items: Prisma.ObligationCreateManyInput[] = [];
   for (let m = 1; m <= 12; m++) {
@@ -101,6 +104,12 @@ export async function generateFiscalCalendar(companyId: string, year: number, op
     if (applies("imss-sar-infonavit-isn")) {
       items.push({ companyId, categoryId: catBy("imss-sar-infonavit-isn").id, type: "FISCAL", title: `IMSS / SAR / INFONAVIT – ${label}`, dueDate: due("imss-sar-infonavit-isn"), fiscalYear: year, month: m, alertDays: settings.alertDays, isDemo: !!opts.isDemo, responsibleId: opts.responsibleId });
       items.push({ companyId, categoryId: catBy("imss-sar-infonavit-isn").id, type: "FISCAL", title: `3% ISN – ${label}`, dueDate: due("imss-sar-infonavit-isn"), fiscalYear: year, month: m, alertDays: settings.alertDays, isDemo: !!opts.isDemo, responsibleId: opts.responsibleId });
+    }
+    if (applies("diot-contabilidad-electronica")) {
+      const cat = catBy("diot-contabilidad-electronica").id;
+      // DIOT: último día del mes inmediato posterior · Contabilidad electrónica (balanza XML, PM): día 3 del segundo mes posterior
+      items.push({ companyId, categoryId: cat, type: "FISCAL", title: `DIOT – ${label}`, dueDate: new Date(year, m + 1, 0, 12), fiscalYear: year, month: m, alertDays: settings.alertDays, isDemo: !!opts.isDemo, responsibleId: opts.responsibleId });
+      items.push({ companyId, categoryId: cat, type: "FISCAL", title: `Contabilidad electrónica (balanza XML) – ${label}`, dueDate: new Date(year, m + 1, 3, 12), fiscalYear: year, month: m, alertDays: settings.alertDays, isDemo: !!opts.isDemo, responsibleId: opts.responsibleId });
     }
     if (applies("balanzas-mensuales"))
       items.push({ companyId, categoryId: catBy("balanzas-mensuales").id, type: "ENTREGA_CONTABLE", title: `Entrega de información contable – ${label}`, dueDate: new Date(year, m, Math.min(dueDayOf("balanzas-mensuales"), 28), 12), fiscalYear: year, month: m, alertDays: settings.alertDays, isDemo: !!opts.isDemo, responsibleId: opts.responsibleId });
