@@ -98,8 +98,9 @@ async function main() {
   console.log("▸ Empresas (12) y carpetas base (324)");
   const companies = [];
   for (const [i, name] of COMPANY_SEED.entries()) {
+    // Se identifica por número: la razón social puede actualizarse después (p. ej. desde la constancia fiscal)
     const c = await prisma.company.upsert({
-      where: { name },
+      where: { number: i + 1 },
       create: {
         number: i + 1,
         name,
