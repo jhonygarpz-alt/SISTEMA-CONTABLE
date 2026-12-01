@@ -13,7 +13,8 @@ export function toNumber(v: unknown): number {
 }
 
 export function shortCompanyName(name: string) {
-  return name.replace(/\s+S\.?A\.? de C\.?V\.?$/i, "").trim();
+  // Quita el régimen societario: SA DE CV, SAPI DE CV, S DE RL DE CV, ", SOFOM, ENR", etc.
+  return name.replace(/\s+(S\.?A\.?P\.?I\.?|S\.?A\.?|S\.?\s*DE\s*R\.?L\.?|S\.?C\.?|A\.?C\.?)(\s+DE\s+C\.?V\.?)?(\s*,.*)?$/i, "").trim();
 }
 
 export function safeFileName(name: string) {
@@ -24,4 +25,14 @@ export function safeFileName(name: string) {
 export function fileExt(name: string) {
   const i = name.lastIndexOf(".");
   return i >= 0 ? name.slice(i + 1).toLowerCase() : "";
+}
+
+/** "TRANER TRANSPORTES" → "Traner Transportes"; conserva siglas cortas (OD) y conectores en minúscula */
+export function titleCase(s: string) {
+  const lower = new Set(["de", "del", "la", "las", "los", "y", "e", "en"]);
+  return s
+    .toLowerCase()
+    .split(/\s+/)
+    .map((w, i) => (i > 0 && lower.has(w) ? w : w.length <= 2 ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
+    .join(" ");
 }

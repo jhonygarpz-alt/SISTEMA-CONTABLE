@@ -78,7 +78,7 @@ const ADDRESS_LABELS = [
 ];
 
 export function parseCsfText(raw: string): CsfData | null {
-  const text = raw.replace(/Página \[\d+\] de \[\d+\]/g, " ").replace(/\s+/g, " ");
+  const text = raw.replace(/Página \[?\d+\]? de \[?\d+\]?/g, " ").replace(/\s+/g, " ");
   if (!/CONSTANCIA DE SITUACI[OÓ]N FISCAL/i.test(text)) return null;
   const rfc = text.match(/RFC:\s*([A-ZÑ&]{3,4}\d{6}[A-Z\d]{3})/)?.[1];
   if (!rfc) return null;
@@ -112,7 +112,7 @@ export function parseCsfText(raw: string): CsfData | null {
     [domicilio.tipoVialidad, domicilio.vialidad, domicilio.numeroExterior].filter(Boolean).join(" "),
     domicilio.numeroInterior ? `INT. ${domicilio.numeroInterior}` : null,
     domicilio.colonia ? `COL. ${domicilio.colonia}` : null,
-    domicilio.localidad && domicilio.localidad !== domicilio.municipio ? domicilio.localidad : null,
+    domicilio.localidad && domicilio.localidad !== domicilio.municipio && !/NO ESPECIFICADA/i.test(domicilio.localidad) ? domicilio.localidad : null,
     domicilio.municipio,
     domicilio.entidad,
     domicilio.codigoPostal ? `C.P. ${domicilio.codigoPostal}` : null,
@@ -149,7 +149,9 @@ export function razonSocialCompleta(c: Pick<CsfData, "razonSocial" | "regimenCap
     "ASOCIACION CIVIL": "AC",
   };
   const reg = c.regimenCapital?.toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-  const suf = reg ? abrev[reg] ?? reg : null;
+  // Régimen compuesto, p. ej. "SAPI DE CV, SOCIEDAD FINANCIERA DE OBJETO MULTIPLE, ENTIDAD NO REGULADA"
+  const partes: Record<string, string> = { "SOCIEDAD FINANCIERA DE OBJETO MULTIPLE": "SOFOM", "ENTIDAD NO REGULADA": "ENR", "ENTIDAD REGULADA": "ER" };
+  const suf = reg ? reg.split(/\s*,\s*/).map((x) => abrev[x] ?? partes[x] ?? x).join(", ") : null;
   return suf && !c.razonSocial.toUpperCase().endsWith(suf) ? `${c.razonSocial} ${suf}` : c.razonSocial;
 }
 

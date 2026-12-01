@@ -29,3 +29,14 @@ describe("Lectura de constancia de situación fiscal", () => {
     expect(parseCsfText("Factura electrónica RFC: XAX010101AB1")).toBeNull();
   });
 });
+
+describe("Variantes de formato de constancias", () => {
+  it("abrevia regímenes compuestos (SAPI, SOFOM, ENR)", () => {
+    expect(razonSocialCompleta({ razonSocial: "FINANCIERA X", regimenCapital: "SOCIEDAD ANONIMA PROMOTORA DE INVERSION DE CAPITAL VARIABLE, SOCIEDAD FINANCIERA DE OBJETO MULTIPLE, ENTIDAD NO REGULADA" })).toBe("FINANCIERA X SAPI DE CV, SOFOM, ENR");
+    expect(razonSocialCompleta({ razonSocial: "EMPRESA Y", regimenCapital: "SOCIEDAD DE RESPONSABILIDAD LIMITADA DE CAPITAL VARIABLE" })).toBe("EMPRESA Y S DE RL DE CV");
+  });
+  it("ignora marcas de página sin corchetes dentro de las actividades", () => {
+    const c = parseCsfText(TEXT.replace("Página [2] de [3]", "Página 2 de 2"))!;
+    expect(c.actividades[0].actividad).toBe("Comercio al por mayor");
+  });
+});
