@@ -109,8 +109,21 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
                       })}
                     </div>
                   )}
+                  {c.periodicity === "TRIMESTRAL" && r.applies && (
+                    <div className="mt-3 grid grid-cols-4 gap-1.5">
+                      {[1, 2, 3, 4].map((q) => {
+                        const per = r.periods.find((x) => x.month === q * 3);
+                        return (
+                          <div key={q} className="text-center" title={per ? `T${q}: ${per.reason}` : `T${q}: no exigible`}>
+                            <div className={cn("mx-auto h-2 rounded-full", !per ? "bg-slate-100" : per.light === "VERDE" ? "bg-institucional" : per.light === "AMARILLO" ? "bg-amber-400" : per.light === "ROJO" ? "bg-red-500" : "bg-slate-300")} />
+                            <span className="text-[10px] text-slate-400">T{q}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                   {c.periodicity !== "MENSUAL" && r.applies && c.periodicity === "EVENTUAL" && !r.periods.length && <p className="mt-3 text-xs text-slate-400">Sin registros en el ejercicio</p>}
-                  {c.periodicity !== "MENSUAL" && r.applies && <p className="mt-3 text-xs text-slate-500">{r.periods[0]?.reason ?? "No exigible aún"}{r.periods[0]?.deadline ? ` · ${fmtDate(r.periods[0].deadline)}` : ""}</p>}
+                  {c.periodicity !== "MENSUAL" && c.periodicity !== "TRIMESTRAL" && r.applies && <p className="mt-3 text-xs text-slate-500">{r.periods[0]?.reason ?? "No exigible aún"}{r.periods[0]?.deadline ? ` · ${fmtDate(r.periods[0].deadline)}` : ""}</p>}
                 </Link>
               );
             })}
@@ -151,7 +164,7 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
         </Card>
       )}
 
-      {obligations.length > 0 || mod.key === "FISCAL" ? (
+      {obligations.length > 0 || mod.key === "FISCAL" || mod.key === "LEGAL" ? (
         <Card>
           <CardPlainHead
             title={mod.key === "FISCAL" ? "Obligaciones fiscales pendientes" : mod.key === "LEGAL" ? "Compromisos legales" : mod.key === "AUDITORIA" ? "Compromisos de auditoría" : "Entregas de información contable"}
@@ -159,7 +172,7 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
             subtitle="Atrasadas y próximas 45 días"
             right={
               <div className="flex gap-2">
-                {mod.key === "FISCAL" && scope.company && can(p, "create", { companyId: scope.company.id, module: "FISCAL" }) && <GenerateCalendarButton companyId={scope.company.id} year={year} />}
+                {(mod.key === "FISCAL" || mod.key === "LEGAL") && scope.company && can(p, "create", { companyId: scope.company.id, module: mod.key }) && <GenerateCalendarButton companyId={scope.company.id} year={year} />}
                 <Link href="/calendario" className="btn btn-outline btn-sm">Calendario</Link>
               </div>
             }

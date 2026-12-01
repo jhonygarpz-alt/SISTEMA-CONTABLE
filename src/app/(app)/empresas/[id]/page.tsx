@@ -118,10 +118,10 @@ export default async function CompanyFilePage({ params, searchParams }: { params
                       <td className="text-slate-400">{mod.name}</td>
                       <td><Link className="font-medium text-marino hover:underline" href={`/modulos/${mod.slug}/${cat.code}?empresa=${id}&anio=${year}`}>{cat.name}</Link></td>
                       {Array.from({ length: 12 }, (_, i) => {
-                        const per = cat.periodicity === "MENSUAL" ? r.periods.find((x) => x.month === i + 1) : null;
+                        const per = cat.periodicity === "MENSUAL" || cat.periodicity === "TRIMESTRAL" ? r.periods.find((x) => x.month === i + 1) : null;
                         return <td key={i} className="text-center">{per ? <LightDot light={per.light} title={`${MONTHS_SHORT[i]}: ${per.reason}`} /> : <span className="text-slate-200">·</span>}</td>;
                       })}
-                      <td className="text-center">{cat.periodicity !== "MENSUAL" && r.periods[0] ? <LightPill light={r.periods[0].light}>{r.periods[0].reason}</LightPill> : ""}</td>
+                      <td className="text-center">{cat.periodicity !== "MENSUAL" && cat.periodicity !== "TRIMESTRAL" && r.periods[0] ? <LightPill light={r.periods[0].light}>{r.periods[0].reason}</LightPill> : ""}</td>
                       <td className="text-right font-semibold">{r.applies ? fmtPct(r.pct) : "N/A"}</td>
                     </tr>
                   );

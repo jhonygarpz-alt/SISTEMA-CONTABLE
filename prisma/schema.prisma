@@ -19,6 +19,7 @@ enum ModuleKey {
 
 enum Periodicity {
   MENSUAL // se requiere un documento validado por mes
+  TRIMESTRAL // se requiere un documento validado por trimestre
   ANUAL // se requiere un documento validado por ejercicio
   VIGENCIA // se requiere al menos un documento vigente (no vencido)
   EVENTUAL // registro por evento (pedimentos, actos de autoridad…): no afecta el % de cumplimiento

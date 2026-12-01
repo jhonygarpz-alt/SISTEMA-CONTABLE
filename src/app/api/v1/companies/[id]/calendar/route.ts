@@ -10,9 +10,9 @@ import { audit } from "@/lib/audit";
 export const POST = handler(async (req, { params }: RouteCtx<{ id: string }>) => {
   const p = await requireApi();
   const { id } = await params;
-  const { year } = z.object({ year: z.number().int().min(2000).max(2100) }).parse(await readJson(req));
-  if (!can(p, "create", { companyId: id, module: "FISCAL" })) throw forbidden();
-  const created = await generateFiscalCalendar(id, year);
+  const { year, onlyUpcoming } = z.object({ year: z.number().int().min(2000).max(2100), onlyUpcoming: z.boolean().optional() }).parse(await readJson(req));
+  if (!can(p, "create", { companyId: id, module: "FISCAL" }) && !can(p, "create", { companyId: id, module: "LEGAL" })) throw forbidden();
+  const created = await generateFiscalCalendar(id, year, { onlyUpcoming });
   await audit({ userId: p.id, action: "CREAR", entity: "Obligación", companyId: id, summary: `Generó ${created} obligaciones del calendario fiscal ${year}`, ip: ipOf(req) });
   return { created };
 });

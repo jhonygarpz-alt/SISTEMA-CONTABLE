@@ -12,7 +12,7 @@
  * % cumplimiento = periodos en VERDE / periodos exigibles.
  */
 export type Light = "VERDE" | "AMARILLO" | "ROJO" | "GRIS";
-export type PeriodicityLite = "MENSUAL" | "ANUAL" | "VIGENCIA" | "EVENTUAL";
+export type PeriodicityLite = "MENSUAL" | "TRIMESTRAL" | "ANUAL" | "VIGENCIA" | "EVENTUAL";
 export type DocStatusLite = "BORRADOR" | "EN_REVISION" | "VALIDADO" | "RECHAZADO";
 
 export type DocLite = {
@@ -78,6 +78,15 @@ export function evaluateCategory(docs: DocLite[], o: EvalOptions): CategoryResul
       const deadline = new Date(o.year, m, o.dueDay, 23, 59, 59); // mes siguiente (índice 0-based = m)
       const r = evalDeliverable(docs.filter((d) => d.fiscalYear === o.year && d.month === m), deadline, now, warn);
       periods.push({ key: `${o.year}-${m}`, month: m, ...r });
+    }
+  } else if (o.periodicity === "TRIMESTRAL") {
+    // Trimestres iniciados; fecha límite: día configurado del mes siguiente al cierre del trimestre
+    const started = monthsStarted(o.year, now);
+    const quarters = o.months?.length ? [...new Set(o.months.map((m) => Math.ceil(m / 3)))] : [...new Set(started.map((m) => Math.ceil(m / 3)))];
+    for (const q of quarters) {
+      const deadline = new Date(o.year, q * 3, o.dueDay, 23, 59, 59);
+      const r = evalDeliverable(docs.filter((d) => d.fiscalYear === o.year && d.month != null && Math.ceil(d.month / 3) === q), deadline, now, Math.max(warn, 15));
+      periods.push({ key: `${o.year}-T${q}`, month: q * 3, ...r });
     }
   } else if (o.periodicity === "ANUAL") {
     if (o.year <= now.getFullYear()) {

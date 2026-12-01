@@ -110,7 +110,7 @@ export function CategoryConfigForm({ companyId, categoryId, canEdit, users, init
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><label className="label">Responsable</label><select disabled={!canEdit} className="input" value={f.responsibleId} onChange={(e) => setF({ ...f, responsibleId: e.target.value })}><option value="">— Sin asignar —</option>{users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></div>
-          {periodicity === "MENSUAL" && <div><label className="label">Día límite del mes siguiente</label><input disabled={!canEdit} type="number" min={1} max={28} className="input" value={f.dueDay ?? ""} placeholder={`General: ${defaultDueDay}`} onChange={(e) => setF({ ...f, dueDay: e.target.value ? Number(e.target.value) : null })} /></div>}
+          {(periodicity === "MENSUAL" || periodicity === "TRIMESTRAL") && <div><label className="label">{periodicity === "TRIMESTRAL" ? "Día límite del mes siguiente al trimestre" : "Día límite del mes siguiente"}</label><input disabled={!canEdit} type="number" min={1} max={28} className="input" value={f.dueDay ?? ""} placeholder={`General: ${defaultDueDay}`} onChange={(e) => setF({ ...f, dueDay: e.target.value ? Number(e.target.value) : null })} /></div>}
         </div>
         <div><label className="label">Notas</label><textarea disabled={!canEdit} className="input" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></div>
         {canEdit ? (

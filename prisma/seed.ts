@@ -55,7 +55,7 @@ function demoPdf(title: string, subtitle: string): Promise<Buffer> {
 
 /** Aplicabilidad por defecto de una categoría a una empresa */
 function appliesTo(code: string, companyName: string, fuel: boolean) {
-  if (code === "volumetricos") return fuel;
+  if (code === "volumetricos" || code === "dictamen-calidad-volumetricos") return fuel;
   const def = CATEGORY_DEFS.find((c) => c.code === code);
   return def?.appliesTo ? def.appliesTo.test(companyName) : true;
 }
@@ -166,6 +166,16 @@ async function main() {
             else if (recent) status = roll < coverage * 0.6 ? "VALIDADO" : roll < coverage ? "EN_REVISION" : roll < coverage + 0.05 ? "RECHAZADO" : null;
             else status = roll < coverage ? "VALIDADO" : roll < coverage + 0.04 ? "RECHAZADO" : null;
             if (status) docs.push({ categoryId: cat.id, fiscalYear: y, month: m, title: `${cat.name} – ${MONTHS[m - 1]} ${y}`, status, responsibleId });
+          }
+        }
+      } else if (cat.periodicity === "TRIMESTRAL") {
+        if (!appliesTo(cat.code, co.name, /petroleum|autotanques|transenergy/i.test(co.name))) continue;
+        for (const y of [YEAR - 1, YEAR]) {
+          const lastQ = y < YEAR ? 4 : Math.ceil(currentMonth / 3) - 1;
+          for (let q = 1; q <= lastQ; q++) {
+            const roll = r();
+            const status: WorkflowStatus | null = roll < coverage ? "VALIDADO" : roll < coverage + 0.08 ? "EN_REVISION" : null;
+            if (status) docs.push({ categoryId: cat.id, fiscalYear: y, month: q * 3, title: `${cat.name} – T${q} ${y}`, status, responsibleId });
           }
         }
       } else if (cat.periodicity === "ANUAL") {

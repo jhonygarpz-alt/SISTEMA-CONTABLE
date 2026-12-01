@@ -138,3 +138,19 @@ describe("Cifrado de información sensible", () => {
     expect(() => decryptSecret(parts.join("."))).toThrow();
   });
 });
+
+describe("Periodicidad trimestral (dictamen de calidad)", () => {
+  const NOW2 = new Date(2026, 11, 1, 12); // 1 dic 2026
+  const opt = { periodicity: "TRIMESTRAL" as const, year: 2026, dueDay: 17, now: NOW2 };
+  const q = (month: number, status: DocLite["status"]): DocLite => ({ fiscalYear: 2026, month, status, expiresAt: null });
+  it("evalúa los trimestres iniciados con límite el día 17 del mes siguiente", () => {
+    const r = evaluateCategory([q(3, "VALIDADO"), q(5, "VALIDADO")], opt);
+    expect(r.periods.map((p) => p.key)).toEqual(["2026-T1", "2026-T2", "2026-T3", "2026-T4"]);
+    expect(r.periods[0].deadline?.getMonth()).toBe(3); // 17 de abril
+    expect(r.periods[0].deadline?.getDate()).toBe(17);
+    expect(r.periods[1].light).toBe("VERDE"); // documento de mayo cuenta para T2
+    expect(r.periods[2].light).toBe("ROJO"); // T3 venció el 17 de octubre
+    expect(r.periods[3].light).toBe("GRIS"); // T4 vence el 17 de enero
+    expect(r.required).toBe(3);
+  });
+});

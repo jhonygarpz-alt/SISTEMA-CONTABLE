@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { UploadCloud, FileText, X, Upload } from "lucide-react";
 import { Modal, apiFetch, useMutation } from "../client-ui";
-import { MODULES, MONTHS } from "@/lib/constants";
+import { MODULES, MONTHS, QUARTERS } from "@/lib/constants";
 import { fmtBytes } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -144,10 +144,10 @@ export function UploadDialog({
             </select>
           </div>
           <div>
-            <label className="label">Periodo (mes)</label>
+            <label className="label">{cat?.periodicity === "TRIMESTRAL" ? "Periodo (trimestre)" : "Periodo (mes)"}</label>
             <select className="input" value={cat?.periodicity === "ANUAL" ? "" : month} disabled={cat?.periodicity === "ANUAL"} onChange={(e) => setMonth(e.target.value ? Number(e.target.value) : "")}>
-              {cat?.periodicity !== "MENSUAL" && <option value="">Anual / sin periodo</option>}
-              {MONTHS.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
+              {cat?.periodicity !== "MENSUAL" && cat?.periodicity !== "TRIMESTRAL" && <option value="">Anual / sin periodo</option>}
+              {cat?.periodicity === "TRIMESTRAL" ? QUARTERS.map((q) => <option key={q.q} value={q.lastMonth}>{q.label}</option>) : MONTHS.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
             </select>
           </div>
           <div className="sm:col-span-2">

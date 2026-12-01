@@ -11,6 +11,12 @@ export const MONTHS = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
   "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
 ];
+export const QUARTERS = [
+  { q: 1, label: "1er trimestre (Ene–Mar)", short: "T1", lastMonth: 3 },
+  { q: 2, label: "2º trimestre (Abr–Jun)", short: "T2", lastMonth: 6 },
+  { q: 3, label: "3er trimestre (Jul–Sep)", short: "T3", lastMonth: 9 },
+  { q: 4, label: "4º trimestre (Oct–Dic)", short: "T4", lastMonth: 12 },
+];
 export const MONTHS_SHORT = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 
 export const MODULES: { key: ModuleKey; slug: string; name: string; description: string }[] = [
@@ -26,6 +32,9 @@ export function moduleBySlug(slug: string) {
 export function moduleByKey(key: ModuleKey) {
   return MODULES.find((m) => m.key === key)!;
 }
+
+/** Empresas del ramo de combustibles (volumétricos y dictamen de calidad) */
+export const FUEL = /petroleum|autotanques|transenergy/i;
 
 export type CategoryDef = {
   module: ModuleKey;
@@ -82,7 +91,8 @@ export const CATEGORY_DEFS: CategoryDef[] = [
   { module: "FISCAL", code: "buzon-tributario", name: "Buzón tributario / Actos administrativos activos", periodicity: "EVENTUAL", description: "Notificaciones, requerimientos, cartas invitación y actos de autoridad en proceso (registre la fecha límite de atención en Vigencia)" },
   { module: "FISCAL", code: "saldos-a-favor", name: "Saldos a favor (vaciados)", periodicity: "EVENTUAL", hasAmounts: true, description: "Vaciados y papeles de trabajo de saldos a favor, devoluciones y compensaciones" },
   // ---- Legal (3)
-  { module: "LEGAL", code: "volumetricos", name: "Volumétricos", periodicity: "MENSUAL", description: "Controles volumétricos de hidrocarburos" },
+  { module: "LEGAL", code: "volumetricos", name: "Volumétricos", periodicity: "MENSUAL", defaultDueDay: 17, appliesTo: FUEL, description: "Reporte mensual de controles volumétricos de hidrocarburos (vence el día 17 del mes siguiente)" },
+  { module: "LEGAL", code: "dictamen-calidad-volumetricos", name: "Dictamen de calidad (volumétricos)", periodicity: "TRIMESTRAL", defaultDueDay: 17, appliesTo: FUEL, description: "Dictamen trimestral de calidad de hidrocarburos (vence el día 17 del mes siguiente a cada trimestre)" },
   { module: "LEGAL", code: "actas-y-asambleas", name: "Actas y asambleas", periodicity: "ANUAL", annualDueMonth: 4 },
   { module: "LEGAL", code: "confirmacion-abogados-consejo", name: "Confirmación de abogados y consejo", periodicity: "ANUAL", annualDueMonth: 3 },
   // ---- Auditoría externa (3)
@@ -181,6 +191,7 @@ export const DEFAULT_ALERT_DAYS = [30, 15, 7, 3, 1];
 
 export const PERIODICITY_LABELS: Record<string, string> = {
   MENSUAL: "Entrega mensual",
+  TRIMESTRAL: "Entrega trimestral",
   ANUAL: "Entrega anual",
   VIGENCIA: "Control de vigencia",
   EVENTUAL: "Registro por evento",

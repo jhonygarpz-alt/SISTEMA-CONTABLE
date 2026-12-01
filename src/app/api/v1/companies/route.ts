@@ -26,7 +26,7 @@ export const POST = handler(async (req) => {
       ...b,
       shortName: b.shortName || shortCompanyName(b.name),
       number: (last._max.number ?? 0) + 1,
-      categories: { create: categories.map((c) => { const def = CATEGORY_DEFS.find((d) => d.code === c.code); return { categoryId: c.id, applies: c.code === "volumetricos" ? false : def?.appliesTo ? def.appliesTo.test(b.name) : true }; }) },
+      categories: { create: categories.map((c) => { const def = CATEGORY_DEFS.find((d) => d.code === c.code); return { categoryId: c.id, applies: def?.appliesTo ? def.appliesTo.test(b.name) : true }; }) },
     },
   });
   await audit({ userId: p.id, action: "CREAR", entity: "Empresa", entityId: company.id, companyId: company.id, summary: `Registró la empresa ${company.name} con ${categories.length} carpetas base`, ip: ipOf(req) });

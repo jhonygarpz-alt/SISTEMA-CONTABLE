@@ -4,7 +4,7 @@ import { prisma } from "../db";
 import { can, obligationScopeWhere, type Principal } from "../permissions";
 import { forbidden, notFound } from "../errors";
 import { audit } from "../audit";
-import { MONTHS } from "../constants";
+import { CATEGORY_DEFS, MONTHS } from "../constants";
 import { getSettings } from "../settings";
 
 function moduleForType(t: ObligationType): ModuleKey {
@@ -86,13 +86,13 @@ export async function deleteObligation(p: Principal, id: string, ip?: string | n
  * Genera el calendario fiscal base de un ejercicio para una empresa (idempotente).
  * Fechas configurables: el día límite proviene de la configuración de la categoría o del valor general.
  */
-export async function generateFiscalCalendar(companyId: string, year: number, opts: { isDemo?: boolean; responsibleId?: string | null } = {}) {
+export async function generateFiscalCalendar(companyId: string, year: number, opts: { isDemo?: boolean; responsibleId?: string | null; onlyUpcoming?: boolean } = {}) {
   const settings = await getSettings();
-  const cats = await prisma.category.findMany({ where: { code: { in: ["declaraciones-provisionales", "imss-sar-infonavit-isn", "declaracion-anual", "balanzas-mensuales", "diot-contabilidad-electronica"] } } });
+  const cats = await prisma.category.findMany({ where: { code: { in: ["declaraciones-provisionales", "imss-sar-infonavit-isn", "declaracion-anual", "balanzas-mensuales", "diot-contabilidad-electronica", "volumetricos", "dictamen-calidad-volumetricos"] } } });
   const ccs = await prisma.companyCategory.findMany({ where: { companyId, categoryId: { in: cats.map((c) => c.id) } } });
   const catBy = (code: string) => cats.find((c) => c.code === code)!;
   const has = (code: string) => cats.some((c) => c.code === code);
-  const dueDayOf = (code: string) => ccs.find((x) => x.categoryId === catBy(code).id)?.dueDay ?? settings.defaultDueDay;
+  const dueDayOf = (code: string) => ccs.find((x) => x.categoryId === catBy(code).id)?.dueDay ?? CATEGORY_DEFS.find((c) => c.code === code)?.defaultDueDay ?? settings.defaultDueDay;
   const applies = (code: string) => has(code) && (ccs.find((x) => x.categoryId === catBy(code).id)?.applies ?? true);
 
   const items: Prisma.ObligationCreateManyInput[] = [];
@@ -105,6 +105,10 @@ export async function generateFiscalCalendar(companyId: string, year: number, op
       items.push({ companyId, categoryId: catBy("imss-sar-infonavit-isn").id, type: "FISCAL", title: `IMSS / SAR / INFONAVIT – ${label}`, dueDate: due("imss-sar-infonavit-isn"), fiscalYear: year, month: m, alertDays: settings.alertDays, isDemo: !!opts.isDemo, responsibleId: opts.responsibleId });
       items.push({ companyId, categoryId: catBy("imss-sar-infonavit-isn").id, type: "FISCAL", title: `3% ISN – ${label}`, dueDate: due("imss-sar-infonavit-isn"), fiscalYear: year, month: m, alertDays: settings.alertDays, isDemo: !!opts.isDemo, responsibleId: opts.responsibleId });
     }
+    if (applies("volumetricos"))
+      items.push({ companyId, categoryId: catBy("volumetricos").id, type: "LEGAL", title: `Reporte mensual de volumétricos – ${label}`, dueDate: due("volumetricos"), fiscalYear: year, month: m, alertDays: settings.alertDays, isDemo: !!opts.isDemo, responsibleId: opts.responsibleId });
+    if (applies("dictamen-calidad-volumetricos") && m % 3 === 0)
+      items.push({ companyId, categoryId: catBy("dictamen-calidad-volumetricos").id, type: "LEGAL", title: `Dictamen de calidad (volumétricos) – T${m / 3} ${year}`, dueDate: due("dictamen-calidad-volumetricos"), fiscalYear: year, month: m, alertDays: settings.alertDays, isDemo: !!opts.isDemo, responsibleId: opts.responsibleId });
     if (applies("diot-contabilidad-electronica")) {
       const cat = catBy("diot-contabilidad-electronica").id;
       // DIOT: último día del mes inmediato posterior · Contabilidad electrónica (balanza XML, PM): día 3 del segundo mes posterior
@@ -119,7 +123,9 @@ export async function generateFiscalCalendar(companyId: string, year: number, op
 
   const existing = await prisma.obligation.findMany({ where: { companyId, fiscalYear: year }, select: { title: true } });
   const have = new Set(existing.map((e) => e.title));
-  const toCreate = items.filter((i) => !have.has(i.title));
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const toCreate = items.filter((i) => !have.has(i.title) && (!opts.onlyUpcoming || new Date(i.dueDate as Date) >= today));
   if (toCreate.length) await prisma.obligation.createMany({ data: toCreate });
   return toCreate.length;
 }

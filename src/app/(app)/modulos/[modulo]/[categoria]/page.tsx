@@ -16,7 +16,7 @@ import { DocumentTable } from "@/components/documents/document-table";
 import { UploadDialog } from "@/components/documents/upload-dialog";
 import { SimpleMonthlyBars } from "@/components/charts";
 import { categoryIcon } from "@/components/icons";
-import { MONTHS, MONTHS_SHORT, moduleBySlug, PERIODICITY_LABELS } from "@/lib/constants";
+import { MONTHS, MONTHS_SHORT, moduleBySlug, PERIODICITY_LABELS, QUARTERS } from "@/lib/constants";
 import { fmtDate, fmtMoney, fmtPct } from "@/lib/format";
 import { cn, toNumber } from "@/lib/utils";
 import { getSettings } from "@/lib/settings";
@@ -109,6 +109,20 @@ export default async function CategoryPage({ params, searchParams }: { params: P
               );
             })}
           </div>
+        ) : category.periodicity === "TRIMESTRAL" ? (
+          <div className="grid grid-cols-2 gap-2 p-4 sm:grid-cols-4">
+            {QUARTERS.map((q) => {
+              const per = r?.periods.find((x) => x.month === q.lastMonth);
+              const light = per?.light ?? "GRIS";
+              return (
+                <div key={q.q} className="rounded-xl border border-slate-200 p-3 text-center" title={per ? `${per.reason}${per.deadline ? ` · límite ${fmtDate(per.deadline)}` : ""}` : "No exigible"}>
+                  <p className="text-sm font-semibold text-slate-700">{q.label}</p>
+                  <span className={cn("mx-auto mt-2 block h-3 w-3 rounded-full", light === "VERDE" ? "bg-institucional" : light === "AMARILLO" ? "bg-amber-400" : light === "ROJO" ? "bg-red-500" : "bg-slate-300")} />
+                  <p className="mt-1 text-[11px] text-slate-500">{per ? `${per.reason}${per.deadline ? ` · límite ${fmtDate(per.deadline)}` : ""}` : "Aún no exigible"}</p>
+                </div>
+              );
+            })}
+          </div>
         ) : (
           <div className="p-4 text-sm text-slate-600">
             {r?.periods[0] ? <><LightPill light={r.periods[0].light}>{r.periods[0].reason}</LightPill> {r.periods[0].deadline && <span className="ml-2 text-xs text-slate-500">{category.periodicity === "VIGENCIA" ? "Vigencia" : "Fecha límite"}: {fmtDate(r.periods[0].deadline)}</span>}</> : category.periodicity === "EVENTUAL" ? "Registro por evento: no genera entregables exigibles. Registre cada asunto y su fecha límite de atención en Vigencia para recibir alertas." : "Sin entregables exigibles para el ejercicio seleccionado."}
@@ -130,7 +144,7 @@ export default async function CategoryPage({ params, searchParams }: { params: P
           <CardPlainHead
             title={`Documentos${month ? ` · ${MONTHS[month - 1]} ${year}` : category.periodicity === "VIGENCIA" ? " (todas las vigencias)" : ` · ${year}`}`}
             icon={<FolderOpen size={18} />}
-            right={canCreate && <UploadDialog companies={[{ id: company.id, name: company.name }]} categories={[{ id: category.id, name: category.name, module: category.module, periodicity: category.periodicity }]} users={users} defaults={{ companyId: company.id, categoryId: category.id, year, month: month ?? (category.periodicity === "MENSUAL" ? new Date().getMonth() + 1 : null) }} trigger={<button className="btn btn-primary btn-sm"><Upload size={14} /> Cargar documentos</button>} />}
+            right={canCreate && <UploadDialog companies={[{ id: company.id, name: company.name }]} categories={[{ id: category.id, name: category.name, module: category.module, periodicity: category.periodicity }]} users={users} defaults={{ companyId: company.id, categoryId: category.id, year, month: month ?? (category.periodicity === "MENSUAL" ? new Date().getMonth() + 1 : category.periodicity === "TRIMESTRAL" ? Math.ceil((new Date().getMonth() + 1) / 3) * 3 : null) }} trigger={<button className="btn btn-primary btn-sm"><Upload size={14} /> Cargar documentos</button>} />}
           />
           <DocumentTable rows={toDocRows(p, docs)} showCompany={false} showCategory={false} />
         </Card>
