@@ -13,7 +13,7 @@ export function toNumber(v: unknown): number {
 }
 
 export function shortCompanyName(name: string) {
-  return name.replace(/\s+SA de CV$/i, "").trim();
+  return name.replace(/\s+S\.?A\.? de C\.?V\.?$/i, "").trim();
 }
 
 export function safeFileName(name: string) {

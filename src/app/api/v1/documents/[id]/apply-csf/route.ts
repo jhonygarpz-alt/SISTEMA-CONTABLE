@@ -7,6 +7,7 @@ import { badRequest, forbidden } from "@/lib/errors";
 import { audit } from "@/lib/audit";
 import { loadDocument } from "@/lib/services/documents";
 import { razonSocialCompleta, type CsfData } from "@/lib/csf";
+import { shortCompanyName } from "@/lib/utils";
 
 const schema = z.object({ rfc: z.boolean().default(true), fiscalAddress: z.boolean().default(true), name: z.boolean().default(false) });
 
@@ -31,6 +32,7 @@ export const POST = handler(async (req, { params }: RouteCtx<{ id: string }>) =>
     const clash = await prisma.company.findFirst({ where: { name: full, NOT: { id: doc.companyId } } });
     if (clash) throw badRequest(`Ya existe otra empresa con la razón social ${full}`);
     data.name = full;
+    data.shortName = shortCompanyName(full);
   }
   const before = doc.company;
   await prisma.company.update({ where: { id: doc.companyId }, data });
