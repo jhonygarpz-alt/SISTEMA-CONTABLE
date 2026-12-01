@@ -67,7 +67,7 @@ export async function buildReport(p: Principal, key: string, f: ReportFilters): 
             rows: c.companies.map((x) => ({ n: x.number, empresa: x.name, contable: fmtPct(x.byModule.CONTABLE.pct), fiscal: fmtPct(x.byModule.FISCAL.pct), legal: fmtPct(x.byModule.LEGAL.pct), auditoria: fmtPct(x.byModule.AUDITORIA.pct), validados: x.fulfilled, exigibles: x.required, total: fmtPct(x.pct), semaforo: LIGHT_LABEL[x.light] })),
           },
         ],
-        notes: ["% = entregables con documento VALIDADO ÷ entregables exigibles (plazo vencido o con información).", "Semáforo agregado: Verde ≥ 95% sin atrasos · Amarillo ≥ 80% · Rojo < 80%."],
+        notes: ["% = entregables con documento VALIDADO ÷ entregables exigibles (plazo vencido o con información).", "Semáforo agregado: Verde: 95% o más sin atrasos · Amarillo: 80% o más · Rojo: menos de 80%."],
       };
     }
     case "cumplimiento-contable":

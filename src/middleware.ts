@@ -5,7 +5,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * La validación real de la sesión (BD, expiración, revocación) y de permisos ocurre en el servidor
  * (getPrincipal / requireApi) en cada página y endpoint.
  */
-const PUBLIC = ["/login", "/api/v1/auth/login", "/api/v1/health", "/api/v1/cron", "/icon.svg", "/_next", "/favicon"];
+const PUBLIC = ["/login", "/api/v1/auth/login", "/api/v1/health", "/api/v1/cron", "/icon.svg", "/brand/", "/_next", "/favicon"];
 
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;

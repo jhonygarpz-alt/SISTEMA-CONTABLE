@@ -1,5 +1,7 @@
 import PDFDocument from "pdfkit";
 import ExcelJS from "exceljs";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import type { ReportData } from "./reports";
 import { fmtMoney } from "../format";
 
@@ -7,6 +9,18 @@ const PETROLEO = "#084461";
 const MARINO = "#07354E";
 const VERDE = "#80BF42";
 const NUBE = "#EDF2F6";
+
+let logoCache: Buffer | null | undefined;
+/** Logotipo oficial (public/brand/optima-logo.jpg) */
+function brandLogo(): Buffer | null {
+  if (logoCache !== undefined) return logoCache;
+  try {
+    logoCache = readFileSync(path.join(process.cwd(), "public", "brand", "optima-logo.jpg"));
+  } catch {
+    logoCache = null;
+  }
+  return logoCache;
+}
 
 const cell = (v: string | number | null, money?: boolean) => (v == null ? "—" : money && typeof v === "number" ? fmtMoney(v) : String(v));
 
@@ -31,14 +45,19 @@ export async function renderPdf(r: ReportData, user: string): Promise<Buffer> {
     const W = doc.page.width;
     const M = 36;
 
+    const logo = brandLogo();
     const header = () => {
-      doc.rect(0, 0, W, 62).fill(PETROLEO);
-      doc.rect(0, 62, W, 4).fill(VERDE);
-      drawLogo(doc, M, 16, 30);
-      doc.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(14).text("Optima Dual Solutions®", M + 40, 18);
-      doc.font("Helvetica").fontSize(8.5).fillColor("#d6e4ec").text("Sistema Contable, Fiscal y Legal", M + 40, 36);
-      doc.font("Helvetica").fontSize(8).fillColor("#d6e4ec").text(`Generado ${new Date().toLocaleString("es-MX", { timeZone: "America/Mexico_City" })} · ${user}`, M, 26, { width: W - 2 * M, align: "right" });
-      doc.y = 82;
+      doc.rect(0, 0, W, 64).fill("#FFFFFF");
+      if (logo) doc.image(logo, M, 10, { height: 44 });
+      else {
+        drawLogo(doc, M, 16, 30);
+        doc.fillColor(MARINO).font("Helvetica-Bold").fontSize(14).text("Optima Dual Solutions", M + 40, 22);
+      }
+      doc.font("Helvetica-Bold").fontSize(9).fillColor(PETROLEO).text("Sistema Contable, Fiscal y Legal", M, 20, { width: W - 2 * M, align: "right" });
+      doc.font("Helvetica").fontSize(8).fillColor("#64748b").text(`Generado ${new Date().toLocaleString("es-MX", { timeZone: "America/Mexico_City" })} · ${user}`, M, 34, { width: W - 2 * M, align: "right" });
+      doc.rect(0, 64, W, 3).fill(VERDE);
+      doc.rect(0, 67, W, 1.5).fill(PETROLEO);
+      doc.y = 84;
     };
     header();
     doc.on("pageAdded", header);
@@ -128,12 +147,17 @@ export async function renderXlsx(r: ReportData, user: string): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
   wb.creator = "Optima Dual Solutions";
   wb.created = new Date();
+  const logo = brandLogo();
+  const logoId = logo ? wb.addImage({ buffer: logo as unknown as ExcelJS.Buffer, extension: "jpeg" }) : null;
   const hdr = (ws: ExcelJS.Worksheet, cols: number, title: string) => {
     ws.mergeCells(1, 1, 1, Math.max(cols, 4));
-    ws.getCell(1, 1).value = "Optima Dual Solutions® · Sistema Contable, Fiscal y Legal";
-    ws.getCell(1, 1).font = { bold: true, size: 14, color: { argb: "FFFFFFFF" } };
-    ws.getCell(1, 1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF084461" } };
-    ws.getRow(1).height = 26;
+    ws.getCell(1, 1).value = "Sistema Contable, Fiscal y Legal";
+    ws.getCell(1, 1).font = { bold: true, size: 12, color: { argb: "FF084461" } };
+    ws.getCell(1, 1).alignment = { horizontal: "right", vertical: "middle" };
+    ws.getCell(1, 1).border = { bottom: { style: "thick", color: { argb: "FF80BF42" } } };
+    ws.getRow(1).height = 48;
+    if (logoId != null) ws.addImage(logoId, { tl: { col: 0.1, row: 0.1 }, ext: { width: 230, height: 56 } });
+    else ws.getCell(1, 1).value = "Optima Dual Solutions · Sistema Contable, Fiscal y Legal";
     ws.mergeCells(2, 1, 2, Math.max(cols, 4));
     ws.getCell(2, 1).value = `${title} — ${r.subtitle}`;
     ws.getCell(2, 1).font = { bold: true, size: 11, color: { argb: "FF07354E" } };

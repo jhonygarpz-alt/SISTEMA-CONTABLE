@@ -75,11 +75,11 @@ export function Sidebar({ flags, open, onClose }: { flags: NavFlags; open: boole
         </nav>
         <div className="mx-4 border-t border-white/15 py-5">
           <div className="flex items-center gap-3 px-1">
-            <LogoMark size={40} />
+            <LogoMark size={44} />
             <div className="leading-tight">
-              <p className="text-[15px] font-bold">Optima Dual</p>
-              <p className="text-[15px] font-bold">Solutions<sup className="text-[8px]">®</sup></p>
-              <p className="mt-0.5 text-xs text-white/60">{APP_VERSION}</p>
+              <p className="font-serif text-[17px] font-bold tracking-wide">OPTIMA</p>
+              <p className="font-serif text-[11px] font-bold italic tracking-wide text-[#cfe3f2]">DUAL SOLUTIONS</p>
+              <p className="mt-1 text-[10px] text-white/55">{APP_VERSION}</p>
             </div>
           </div>
         </div>

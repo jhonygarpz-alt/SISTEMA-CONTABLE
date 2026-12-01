@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getPrincipal } from "@/lib/auth";
 import { LoginForm } from "./login-form";
-import { LogoMark } from "@/components/logo";
+import { LogoFull } from "@/components/logo";
 import { ShieldCheck, FolderLock, BarChart3, CalendarClock } from "lucide-react";
 
 export const metadata = { title: "Inicio de sesión" };
@@ -15,13 +15,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <div className="relative hidden overflow-hidden bg-gradient-to-br from-marino via-petroleo to-marino p-12 text-white lg:flex lg:flex-col">
         <div className="absolute -right-24 top-0 h-full w-72 skew-x-[-14deg] bg-institucional/20" />
         <div className="absolute -right-10 top-0 h-full w-10 skew-x-[-14deg] bg-institucional/60" />
-        <div className="relative flex items-center gap-3">
-          <LogoMark size={48} />
-          <div>
-            <p className="text-2xl font-bold">Optima Dual Solutions<sup className="text-xs">®</sup></p>
-            <p className="text-sm text-white/70">Sistema Contable, Fiscal y Legal</p>
-          </div>
+        <div className="relative w-fit rounded-2xl bg-white px-5 py-3 shadow-elevated">
+          <LogoFull className="h-[72px] w-auto" />
         </div>
+        <p className="relative mt-4 text-sm font-medium uppercase tracking-[.2em] text-white/70">Sistema Contable, Fiscal y Legal</p>
         <div className="relative mt-auto max-w-lg">
           <h1 className="text-4xl font-bold leading-tight">Gestión contable, fiscal y legal multiempresa en un solo lugar.</h1>
           <p className="mt-4 text-white/75">Expedientes digitales, semáforo de cumplimiento, calendario de obligaciones e indicadores para Dirección.</p>
@@ -44,12 +41,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       </div>
       <div className="flex items-center justify-center bg-nube p-6">
         <div className="w-full max-w-md">
-          <div className="mb-6 flex items-center gap-3 lg:hidden">
-            <div className="rounded-xl bg-petroleo p-1"><LogoMark size={40} /></div>
-            <div>
-              <p className="text-lg font-bold text-petroleo">Optima Dual Solutions®</p>
-              <p className="text-xs text-slate-500">Sistema Contable, Fiscal y Legal</p>
-            </div>
+          <div className="mb-6 lg:hidden">
+            <LogoFull className="mx-auto h-auto w-full max-w-[340px]" />
+            <p className="mt-2 text-center text-xs font-medium uppercase tracking-[.18em] text-slate-500">Sistema Contable, Fiscal y Legal</p>
           </div>
           <div className="card p-7 sm:p-8">
             <h2 className="text-2xl font-bold text-marino">Iniciar sesión</h2>
