@@ -41,7 +41,7 @@ test("rutas protegidas redirigen a login y la API responde 401", async ({ page, 
 test("dashboard y navegación entre módulos", async ({ page }) => {
   await login(page, "direccion@optimadual.mx");
   await expect(page.getByRole("heading", { name: "Sistema de Gestión Contable, Fiscal y Legal" })).toBeVisible();
-  await expect(page.getByText("Empresas (12)")).toBeVisible();
+  await expect(page.getByText(/Empresas \(\d+\)/)).toBeVisible();
   for (const [link, heading] of [["Empresas", "Catálogo de empresas"], ["Contable", "Módulo contable"], ["Fiscal", "Módulo fiscal"], ["Legal", "Módulo legal"], ["Documentos", "Explorador documental"], ["Calendario", "Calendario de obligaciones"], ["Reportes", "Centro de reportes"]]) {
     await page.locator("aside").getByRole("link", { name: link, exact: true }).click();
     await expect(page.getByRole("heading", { level: 1 })).toContainText(heading);
@@ -53,7 +53,7 @@ test("flujo completo: carga → revisión → rechazo → corrección → valida
   const revisor = await api("revisor@optimadual.mx");
   const companies = await (await captura.get("/api/v1/companies")).json();
   const cats = await (await captura.get("/api/v1/documents?pageSize=1")).json();
-  expect(companies.length).toBe(12);
+  expect(companies.length).toBeGreaterThanOrEqual(12);
   expect(cats.total).toBeGreaterThan(0);
 
   // categoría Balanzas mensuales vía primer documento contable

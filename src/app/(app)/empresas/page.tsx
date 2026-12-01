@@ -8,7 +8,7 @@ import { computeCompliance } from "@/lib/services/compliance";
 import { Card, LightDot, PageHeader, Progress, StatusBadge, Empty } from "@/components/ui";
 import { FilterSearch, FilterSelect } from "@/components/client-ui";
 import { fmtPct } from "@/lib/format";
-import { CompanyForm, CompanyStatusButton } from "./company-form";
+import { CompanyForm, CompanyOrderButtons, CompanyStatusButton } from "./company-form";
 
 export const metadata = { title: "Empresas" };
 
@@ -45,7 +45,12 @@ export default async function CompaniesPage({ searchParams }: { searchParams: SP
                   const cc = comp.companies.find((x) => x.id === c.id);
                   return (
                     <tr key={c.id}>
-                      <td className="text-slate-400">{c.number}</td>
+                      <td className="whitespace-nowrap text-slate-400">
+                        <span className="inline-flex items-center gap-1.5">
+                          {manage && !text && !status && <CompanyOrderButtons ids={companies.map((x) => x.id)} index={companies.findIndex((x) => x.id === c.id)} />}
+                          {c.number}
+                        </span>
+                      </td>
                       <td><Link href={`/empresas/${c.id}`} className="font-semibold text-marino hover:underline">{c.name}</Link></td>
                       <td className="font-mono text-xs">{c.rfc ?? <span className="font-sans text-amber-600">Por capturar</span>}</td>
                       <td className="text-slate-600">{c.legalRep ?? "—"}</td>

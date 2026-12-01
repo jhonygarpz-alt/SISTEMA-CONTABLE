@@ -101,19 +101,22 @@ export const CATEGORY_DEFS: CategoryDef[] = [
   { module: "AUDITORIA", code: "auditoria-observaciones", name: "Observaciones y seguimiento", periodicity: "EVENTUAL", description: "Cartas de observaciones, recomendaciones y su atención" },
 ];
 
+/** Catálogo inicial (sólo para bases nuevas). Razones sociales según constancia fiscal cuando existe. */
 export const COMPANY_SEED = [
+  "OD SOLUTIONS SA DE CV",
   "Fluormex SA de CV",
   "Fluorcell SA de CV",
-  "Transenergy Logistics SA de CV",
+  "TRANSENERGY LOGISTICS SA DE CV",
   "Reyes Enrique Vazques Urrea SA de CV",
-  "Traner Transportes SA de CV",
-  "Dus Petroleum SA de CV",
-  "Autotanques Argo SA de CV",
-  "Valudor Products Mexico SA de CV",
+  "TRANER TRANSPORTES SAPI DE CV",
+  "DUS PETROLEUM SA DE CV",
+  "AUTOTANQUES ARGO SA DE CV",
+  "VALUDOR PRODUCTS MEXICO S DE RL DE CV",
   "Teknigrow SA de CV",
-  "Equifirst",
-  "Jeque Transportation SA de CV",
-  "OD servicios profesionales SA de CV",
+  "EQUIFIRST SAPI DE CV, SOFOM, ENR",
+  "JEQUE TRANSPORTATION SA DE CV",
+  "OD SERVICIOS PROFESIONALES SA DE CV",
+  "CHEW CORPORACION SA DE CV",
 ];
 
 export const ROLE_DEFS = [

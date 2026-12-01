@@ -12,7 +12,7 @@ import { PrismaClient, type Periodicity, type WorkflowStatus } from "@prisma/cli
 import bcrypt from "bcryptjs";
 import { randomUUID } from "node:crypto";
 import PDFDocument from "pdfkit";
-import { CATEGORY_DEFS, COMPANY_SEED, MONTHS, ROLE_DEFS, type RoleKey } from "../src/lib/constants";
+import { CATEGORY_DEFS, COMPANY_SEED, FUEL, MONTHS, ROLE_DEFS, type RoleKey } from "../src/lib/constants";
 import { roleTemplate } from "../src/lib/permissions";
 import { storage } from "../src/lib/storage";
 import { encryptSecret, sha256 } from "../src/lib/crypto";
@@ -95,34 +95,27 @@ async function main() {
     if (!existing) await prisma.permissionGrant.createMany({ data: roleTemplate(u.role, sensitiveIds).map((g) => ({ ...g, userId: user.id, companyId: null })) });
   }
 
-  console.log("▸ Empresas (12) y carpetas base (324)");
-  const companies = [];
-  for (const [i, name] of COMPANY_SEED.entries()) {
-    // Se identifica por número: la razón social puede actualizarse después (p. ej. desde la constancia fiscal)
-    const c = await prisma.company.upsert({
-      where: { number: i + 1 },
-      create: {
-        number: i + 1,
-        name,
-        shortName: shortCompanyName(name),
-        rfc: null,
-        status: "ACTIVA",
-        accountantId: users.ADMIN_CONTABLE ?? null,
-        isDemoData: false,
-      },
-      update: {},
-    });
-    companies.push(c);
-    const fuel = /petroleum|autotanques|transenergy/i.test(name);
+  console.log("▸ Empresas y carpetas base");
+  // Las empresas sólo se crean en una base vacía. Después se administran desde el sistema
+  // (alta, razón social desde la constancia fiscal, orden), y la carga inicial no las modifica.
+  if ((await prisma.company.count()) === 0) {
+    for (const [i, name] of COMPANY_SEED.entries()) {
+      await prisma.company.create({ data: { number: i + 1, name, shortName: shortCompanyName(name), status: "ACTIVA", accountantId: users.ADMIN_CONTABLE ?? null } });
+    }
+  }
+  const companies = await prisma.company.findMany({ orderBy: { number: "asc" } });
+  for (const c of companies) {
+    const fuel = FUEL.test(c.name);
     for (const cat of categories) {
       const responsible = cat.module === "FISCAL" ? users.ADMIN_FISCAL : cat.module === "LEGAL" ? users.ADMIN_LEGAL : users.ADMIN_CONTABLE;
       await prisma.companyCategory.upsert({
         where: { companyId_categoryId: { companyId: c.id, categoryId: cat.id } },
-        create: { companyId: c.id, categoryId: cat.id, applies: appliesTo(cat.code, name, fuel), responsibleId: responsible ?? null },
+        create: { companyId: c.id, categoryId: cat.id, applies: appliesTo(cat.code, c.name, fuel), responsibleId: responsible ?? null },
         update: {},
       });
     }
   }
+  console.log(`  ${companies.length} empresas`);
 
   await prisma.setting.upsert({ where: { key: "general" }, create: { key: "general", value: {} }, update: {} });
 
@@ -282,8 +275,8 @@ async function main() {
   const fluor = companies[0];
   const extra = [
     { companyId: fluor.id, type: "REUNION" as const, title: "Reunión de cierre contable con Dirección (demo)", dueDate: new Date(NOW.getTime() + 3 * 86400000) },
-    { companyId: companies[5].id, type: "RENOVACION" as const, title: "Renovación de permiso CRE (demo)", dueDate: new Date(NOW.getTime() + 25 * 86400000) },
-    { companyId: companies[2].id, type: "LEGAL" as const, title: "Protocolización de acta de asamblea (demo)", dueDate: new Date(NOW.getTime() + 12 * 86400000) },
+    { companyId: (companies.find((c) => /petroleum/i.test(c.name)) ?? companies[0]).id, type: "RENOVACION" as const, title: "Renovación de permiso CRE (demo)", dueDate: new Date(NOW.getTime() + 25 * 86400000) },
+    { companyId: (companies[2] ?? companies[0]).id, type: "LEGAL" as const, title: "Protocolización de acta de asamblea (demo)", dueDate: new Date(NOW.getTime() + 12 * 86400000) },
     { companyId: null, type: "ACTIVIDAD" as const, title: "Revisión trimestral de expedientes (demo)", dueDate: new Date(NOW.getTime() + 8 * 86400000) },
   ];
   for (const e of extra) await prisma.obligation.create({ data: { ...e, fiscalYear: e.dueDate.getFullYear(), month: e.dueDate.getMonth() + 1, isDemo: true, responsibleId: users.ADMIN_LEGAL } });

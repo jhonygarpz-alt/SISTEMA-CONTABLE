@@ -60,3 +60,19 @@ export function CompanyStatusButton({ id, name, status }: { id: string; name: st
     </ConfirmButton>
   );
 }
+
+export function CompanyOrderButtons({ ids, index }: { ids: string[]; index: number }) {
+  const { run, busy } = useMutation();
+  const move = (to: number) => {
+    const next = [...ids];
+    const [x] = next.splice(index, 1);
+    next.splice(to, 0, x);
+    return run(() => apiFetch("/api/v1/companies/reorder", { body: { ids: next } }), "Orden actualizado");
+  };
+  return (
+    <span className="inline-flex flex-col">
+      <button className="text-slate-400 hover:text-petroleo disabled:opacity-20" disabled={busy || index === 0} onClick={() => move(index - 1)} title="Subir" aria-label="Subir">▲</button>
+      <button className="text-slate-400 hover:text-petroleo disabled:opacity-20" disabled={busy || index === ids.length - 1} onClick={() => move(index + 1)} title="Bajar" aria-label="Bajar">▼</button>
+    </span>
+  );
+}
