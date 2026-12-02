@@ -36,7 +36,7 @@ function drawLogo(doc: PDFKit.PDFDocument, x: number, y: number, s = 30) {
   doc.restore();
 }
 
-export async function renderPdf(r: ReportData, user: string): Promise<Buffer> {
+export async function renderPdf(r: ReportData, user: string, opts: { companyLogo?: { data: Buffer; mime: string } | null } = {}): Promise<Buffer> {
   return new Promise((resolve) => {
     const doc = new PDFDocument({ size: "LETTER", layout: "landscape", margin: 36, bufferPages: true, info: { Title: r.title, Author: "Optima Dual Solutions" } });
     const chunks: Buffer[] = [];
@@ -62,7 +62,14 @@ export async function renderPdf(r: ReportData, user: string): Promise<Buffer> {
     header();
     doc.on("pageAdded", header);
 
-    doc.fillColor(MARINO).font("Helvetica-Bold").fontSize(18).text(r.title, M, doc.y);
+    if (opts.companyLogo && /png|jpe?g/.test(opts.companyLogo.mime)) {
+      try {
+        doc.image(opts.companyLogo.data, W - M - 120, 78, { fit: [120, 40], align: "right" });
+      } catch {
+        /* imagen no compatible: se omite */
+      }
+    }
+    doc.fillColor(MARINO).font("Helvetica-Bold").fontSize(18).text(r.title, M, doc.y, { width: W - 2 * M - 130 });
     doc.font("Helvetica").fontSize(10).fillColor("#64748b").text(r.subtitle);
     doc.moveDown(0.6);
 

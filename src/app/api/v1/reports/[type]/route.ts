@@ -6,6 +6,8 @@ import { forbidden, notFound } from "@/lib/errors";
 import { buildReport, REPORTS } from "@/lib/services/reports";
 import { renderPdf, renderXlsx } from "@/lib/services/report-render";
 import { audit } from "@/lib/audit";
+import { prisma } from "@/lib/db";
+import { storage } from "@/lib/storage";
 
 /** GET /api/v1/reports/{tipo}?format=pdf|xlsx|json&companyId=&year=&month=&module= */
 export const GET = handler(async (req, { params }: RouteCtx<{ type: string }>) => {
@@ -30,6 +32,8 @@ export const GET = handler(async (req, { params }: RouteCtx<{ type: string }>) =
     const buf = await renderXlsx(data, p.name);
     return new Response(new Uint8Array(buf), { headers: { "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Content-Disposition": `attachment; filename="${file}.xlsx"`, "Cache-Control": "no-store" } });
   }
-  const buf = await renderPdf(data, p.name);
+  const co = companyId ? await prisma.company.findUnique({ where: { id: companyId }, select: { logoKey: true, logoMime: true } }) : null;
+  const companyLogo = co?.logoKey ? { data: await storage().get(co.logoKey).catch(() => Buffer.alloc(0)), mime: co.logoMime ?? "" } : null;
+  const buf = await renderPdf(data, p.name, { companyLogo: companyLogo?.data.length ? companyLogo : null });
   return new Response(new Uint8Array(buf), { headers: { "Content-Type": "application/pdf", "Content-Disposition": `${s.get("inline") === "1" ? "inline" : "attachment"}; filename="${file}.pdf"`, "Cache-Control": "no-store" } });
 });

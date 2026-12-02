@@ -169,6 +169,9 @@ model Company {
   contactPhone    String?
   status          CompanyStatus @default(ACTIVA)
   isDemoData      Boolean       @default(false) // RFC / domicilio son datos de ejemplo a sustituir
+  logoKey         String? // logotipo de la empresa en el almacenamiento privado
+  logoMime        String?
+  logoUpdatedAt   DateTime?
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 

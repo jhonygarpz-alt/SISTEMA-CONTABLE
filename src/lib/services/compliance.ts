@@ -12,6 +12,7 @@ export type CompanyCompliance = {
   name: string;
   shortName: string;
   status: string;
+  logoUpdatedAt: string | null;
   required: number;
   fulfilled: number;
   pct: number | null;
@@ -109,6 +110,7 @@ export async function computeCompliance(
       name: co.name,
       shortName: co.shortName,
       status: co.status,
+      logoUpdatedAt: co.logoUpdatedAt?.toISOString() ?? null,
       required,
       fulfilled,
       pct: pct(fulfilled, required),

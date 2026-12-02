@@ -10,6 +10,7 @@ import { getDashboard } from "@/lib/services/dashboard";
 import { runAlertsIfStale } from "@/lib/services/alerts";
 import { Card, CardHead, CardPlainHead, Delta, DemoBadge, Kpi, LightDot, LightLegend, LightPill, Progress, Empty } from "@/components/ui";
 import { CompanySelect } from "@/components/company-select";
+import { CompanyAvatar } from "@/components/company-logo";
 import { FilterSelect } from "@/components/client-ui";
 import { ComplianceBars, ModuleBars, SalesChart, BalanceTrend, CompanyCompare } from "@/components/charts";
 import { MODULE_ICON, categoryIcon } from "@/components/icons";
@@ -133,7 +134,8 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
             {d.compliance.companies.map((c) => (
               <li key={c.id}>
                 <Link href={`/empresas/${c.id}`} className={cn("flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm transition hover:bg-slate-50", scope.company?.id === c.id && "bg-institucional-100/70 font-semibold")}>
-                  <span className="grid h-6 w-7 shrink-0 place-items-center rounded-md bg-slate-100 text-xs font-semibold text-slate-600">{c.number}</span>
+                  <span className="w-5 shrink-0 text-right text-xs font-semibold text-slate-400">{c.number}</span>
+                  <CompanyAvatar id={c.id} name={c.name} logoUpdatedAt={c.logoUpdatedAt} size={26} />
                   <span className="min-w-0 flex-1 truncate text-marino">{c.name}</span>
                   <span className="w-20"><Progress value={c.pct} light={c.light} /></span>
                   <span className="w-10 text-right text-xs font-semibold text-slate-600">{fmtPct(c.pct)}</span>

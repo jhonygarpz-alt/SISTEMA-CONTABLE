@@ -141,3 +141,17 @@ test("carga por arrastrar y soltar desde la interfaz", async ({ page }) => {
   await expect(page.getByText(/documento\(s\) cargado/)).toBeVisible();
   await expect(page.locator("table").getByText("acta-asamblea").first()).toBeVisible();
 });
+
+test("logotipo por empresa: subir, ver y validar formato/permisos", async () => {
+  const admin = await api("admin@optimadual.mx");
+  const consulta = await api("consulta@optimadual.mx");
+  const [co] = await (await admin.get("/api/v1/companies")).json();
+  // PNG 1x1 válido
+  const png = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360f8cfc00000030101009bd5ab0d0000000049454e44ae426082", "hex");
+  expect((await admin.post(`/api/v1/companies/${co.id}/logo`, { multipart: { file: { name: "logo.png", mimeType: "image/png", buffer: png } } })).ok()).toBeTruthy();
+  const img = await consulta.get(`/api/v1/companies/${co.id}/logo`);
+  expect(img.headers()["content-type"]).toBe("image/png");
+  expect((await admin.post(`/api/v1/companies/${co.id}/logo`, { multipart: { file: { name: "logo.png", mimeType: "image/png", buffer: Buffer.from("no es imagen") } } })).status()).toBe(400);
+  expect((await consulta.post(`/api/v1/companies/${co.id}/logo`, { multipart: { file: { name: "logo.png", mimeType: "image/png", buffer: png } } })).status()).toBe(403);
+  expect((await admin.delete(`/api/v1/companies/${co.id}/logo`)).ok()).toBeTruthy();
+});

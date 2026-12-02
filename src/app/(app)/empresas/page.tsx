@@ -9,6 +9,7 @@ import { Card, LightDot, PageHeader, Progress, StatusBadge, Empty } from "@/comp
 import { FilterSearch, FilterSelect } from "@/components/client-ui";
 import { fmtPct } from "@/lib/format";
 import { CompanyForm, CompanyOrderButtons, CompanyStatusButton } from "./company-form";
+import { CompanyAvatar } from "@/components/company-logo";
 
 export const metadata = { title: "Empresas" };
 
@@ -51,7 +52,12 @@ export default async function CompaniesPage({ searchParams }: { searchParams: SP
                           {c.number}
                         </span>
                       </td>
-                      <td><Link href={`/empresas/${c.id}`} className="font-semibold text-marino hover:underline">{c.name}</Link></td>
+                      <td>
+                        <Link href={`/empresas/${c.id}`} className="flex items-center gap-2.5 font-semibold text-marino hover:underline">
+                          <CompanyAvatar id={c.id} name={c.name} logoUpdatedAt={c.logoUpdatedAt?.toISOString() ?? null} size={32} />
+                          {c.name}
+                        </Link>
+                      </td>
                       <td className="font-mono text-xs">{c.rfc ?? <span className="font-sans text-amber-600">Por capturar</span>}</td>
                       <td className="text-slate-600">{c.legalRep ?? "—"}</td>
                       <td className="text-slate-600">{c.accountant?.name ?? c.accountantName ?? "—"}</td>

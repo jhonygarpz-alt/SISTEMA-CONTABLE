@@ -16,6 +16,7 @@ import { daysUntil, fmtDate, fmtPct } from "@/lib/format";
 import { AUDIT_ACTION_LABELS } from "@/lib/audit";
 import { cn } from "@/lib/utils";
 import { CompanyForm } from "../company-form";
+import { CompanyAvatar, CompanyLogoField } from "@/components/company-logo";
 
 export default async function CompanyFilePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
   const p = await requirePage();
@@ -48,7 +49,7 @@ export default async function CompanyFilePage({ params, searchParams }: { params
       <PageHeader
         title={company.name}
         subtitle={`Expediente digital · Empresa ${company.number}`}
-        icon={<Building2 size={26} />}
+        icon={company.logoUpdatedAt ? <CompanyAvatar id={company.id} name={company.name} logoUpdatedAt={company.logoUpdatedAt.toISOString()} size={40} /> : <Building2 size={26} />}
         breadcrumb={[{ label: "Empresas", href: "/empresas" }, { label: company.shortName }]}
         actions={
           <>
@@ -62,6 +63,10 @@ export default async function CompanyFilePage({ params, searchParams }: { params
       <div className="grid gap-5 lg:grid-cols-[1fr_2fr]">
         <Card>
           <CardPlainHead title="Datos generales" icon={<Info size={18} />} right={<StatusBadge status={company.status} />} />
+          <div className="border-b border-slate-100 px-4 py-4">
+            <p className="label">Logotipo de la empresa</p>
+            <CompanyLogoField id={company.id} name={company.name} logoUpdatedAt={company.logoUpdatedAt?.toISOString() ?? null} canEdit={systemPerms.manageCompanies(p) || can(p, "authorize", { companyId: id })} />
+          </div>
           <dl className="space-y-2.5 p-4 text-sm">
             {[
               ["Razón social", company.name],
