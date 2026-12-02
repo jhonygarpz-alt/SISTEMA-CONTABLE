@@ -40,3 +40,8 @@ describe("Variantes de formato de constancias", () => {
     expect(c.actividades[0].actividad).toBe("Comercio al por mayor");
   });
 });
+
+it("omite el número interior 'SIN NUMERO'", () => {
+  const c = parseCsfText(TEXT.replace("Número Interior: Nombre de la Colonia:", "Número Interior: SIN NUMERO Nombre de la Colonia:"))!;
+  expect(c.domicilioTexto).toBe("AVENIDA JUAREZ 100, COL. CENTRO, GUADALAJARA, JALISCO, C.P. 44100");
+});

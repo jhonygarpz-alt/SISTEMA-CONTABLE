@@ -110,7 +110,7 @@ export function parseCsfText(raw: string): CsfData | null {
 
   const parts = [
     [domicilio.tipoVialidad, domicilio.vialidad, domicilio.numeroExterior].filter(Boolean).join(" "),
-    domicilio.numeroInterior ? `INT. ${domicilio.numeroInterior}` : null,
+    domicilio.numeroInterior && !/^(SIN N[UÚ]MERO|S\/?N|N\/?A)$/i.test(domicilio.numeroInterior) ? `INT. ${domicilio.numeroInterior}` : null,
     domicilio.colonia ? `COL. ${domicilio.colonia}` : null,
     domicilio.localidad && domicilio.localidad !== domicilio.municipio && !/NO ESPECIFICADA/i.test(domicilio.localidad) ? domicilio.localidad : null,
     domicilio.municipio,
