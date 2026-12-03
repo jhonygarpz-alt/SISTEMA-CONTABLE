@@ -2,7 +2,8 @@ import { CalendarDays } from "lucide-react";
 import { requirePage } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { can } from "@/lib/permissions";
-import { sp, type SP, visibleCompanies } from "@/lib/context";
+import { companyScope, sp, type SP, visibleCompanies } from "@/lib/context";
+import { CompanySelect } from "@/components/company-select";
 import { listObligations } from "@/lib/services/obligations";
 import { getSettings } from "@/lib/settings";
 import { PageHeader } from "@/components/ui";
@@ -30,7 +31,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: SP 
   const view = sp(q, "vista") ?? "mes";
   const fecha = sp(q, "fecha");
   const date = fecha ? new Date(`${fecha}T12:00:00`) : new Date();
-  const companyId = sp(q, "empresa");
+  const scope = await companyScope(p, sp(q, "empresa"));
+  const companyId = scope.all ? undefined : scope.company?.id;
   const type = sp(q, "tipo");
   const { from, to } = range(view, date);
   const [events, companies, users, settings] = await Promise.all([
@@ -49,7 +51,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: SP 
         icon={<CalendarDays size={26} />}
         actions={
           <>
-            <FilterSelect name="empresa" value={companyId} placeholder="Todas las empresas" options={companies.map((c) => ({ value: c.id, label: c.shortName }))} />
+            <CompanySelect companies={companies} value={scope.value} allowAll />
             <FilterSelect name="tipo" value={type} placeholder="Todos los tipos" options={Object.entries(OBLIGATION_TYPE_LABELS).map(([v, l]) => ({ value: v, label: l }))} />
           </>
         }

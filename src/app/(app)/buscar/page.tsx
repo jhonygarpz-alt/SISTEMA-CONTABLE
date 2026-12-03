@@ -4,7 +4,8 @@ import { Search, Building2, FileText, CalendarDays, FolderClosed } from "lucide-
 import { requirePage } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { obligationScopeWhere, visibleCompanyIds } from "@/lib/permissions";
-import { sp, type SP } from "@/lib/context";
+import { companyScope, sp, type SP } from "@/lib/context";
+import { CompanySelect } from "@/components/company-select";
 import { docWhere } from "@/lib/services/documents";
 import { Card, CardPlainHead, Empty, PageHeader, StatusBadge } from "@/components/ui";
 import { FilterSearch } from "@/components/client-ui";
@@ -14,20 +15,25 @@ export const metadata = { title: "Búsqueda" };
 
 export default async function SearchPage({ searchParams }: { searchParams: SP }) {
   const p = await requirePage();
-  const q = (sp(await searchParams, "q") ?? "").trim();
-  const ids = visibleCompanyIds(p);
+  const params = await searchParams;
+  const q = (sp(params, "q") ?? "").trim();
+  const scope = await companyScope(p, sp(params, "empresa"));
+  const only = scope.all ? undefined : scope.company?.id;
+  const visible = visibleCompanyIds(p);
+  const ids = only ? [only] : visible;
   const [companies, docs, categories, obligations] = q
     ? await Promise.all([
         prisma.company.findMany({ where: { ...(ids === "all" ? {} : { id: { in: ids } }), OR: [{ name: { contains: q, mode: "insensitive" } }, { rfc: { contains: q, mode: "insensitive" } }, { legalRep: { contains: q, mode: "insensitive" } }] }, take: 12 }),
-        prisma.document.findMany({ where: docWhere(p, { q }), include: { company: true, category: true }, orderBy: { updatedAt: "desc" }, take: 30 }),
+        prisma.document.findMany({ where: docWhere(p, { q, companyId: only }), include: { company: true, category: true }, orderBy: { updatedAt: "desc" }, take: 30 }),
         prisma.category.findMany({ where: { OR: [{ name: { contains: q, mode: "insensitive" } }, { description: { contains: q, mode: "insensitive" } }] } }),
-        prisma.obligation.findMany({ where: { AND: [obligationScopeWhere(p) as Prisma.ObligationWhereInput], title: { contains: q, mode: "insensitive" } }, include: { company: true }, orderBy: { dueDate: "desc" }, take: 15 }),
+        prisma.obligation.findMany({ where: { AND: [obligationScopeWhere(p) as Prisma.ObligationWhereInput], ...(only ? { companyId: only } : {}), title: { contains: q, mode: "insensitive" } }, include: { company: true }, orderBy: { dueDate: "desc" }, take: 15 }),
       ])
     : [[], [], [], []];
   const total = companies.length + docs.length + categories.length + obligations.length;
   return (
     <div className="space-y-5">
-      <PageHeader title="Búsqueda general" subtitle={q ? `${total} resultado(s) para "${q}"` : "Busque documentos, empresas, categorías y obligaciones"} icon={<Search size={26} />} />
+      <PageHeader title="Búsqueda general" subtitle={`${q ? `${total} resultado(s) para "${q}"` : "Busque documentos, empresas, categorías y obligaciones"} · ${scope.all ? "todas las empresas" : scope.company?.name ?? ""}`}
+        actions={<CompanySelect companies={scope.companies} value={scope.value} allowAll />} icon={<Search size={26} />} />
       <Card className="p-3"><FilterSearch value={q} placeholder="Buscar documentos, empresas, cuentas…" /></Card>
       {q && total === 0 && <Card><Empty title="Sin resultados" text="Intente con otro término." /></Card>}
       {companies.length > 0 && (

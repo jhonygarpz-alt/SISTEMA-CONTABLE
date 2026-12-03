@@ -6,7 +6,8 @@ import { prisma } from "@/lib/db";
 import { can, scopeWhere } from "@/lib/permissions";
 import { sp, type SP } from "@/lib/context";
 import { toDocRows, DOC_INCLUDE } from "@/lib/view";
-import { visibleCompanies } from "@/lib/context";
+import { companyScope, visibleCompanies } from "@/lib/context";
+import { CompanySelect } from "@/components/company-select";
 import { Card, CardPlainHead, DemoBadge, Empty, PageHeader, StatusBadge } from "@/components/ui";
 import { FilterSelect } from "@/components/client-ui";
 import { DocumentTable, ReviewActions } from "@/components/documents/document-table";
@@ -18,7 +19,8 @@ export const metadata = { title: "Validaciones" };
 export default async function ReviewPage({ searchParams }: { searchParams: SP }) {
   const p = await requirePage();
   const q = await searchParams;
-  const companyId = sp(q, "empresa");
+  const scope = await companyScope(p, sp(q, "empresa"));
+  const companyId = scope.all ? undefined : scope.company?.id;
   const view = sp(q, "vista") ?? "pendientes";
   const status = view === "rechazados" ? "RECHAZADO" : "EN_REVISION";
   const action = view === "rechazados" ? "edit" : "validate";
@@ -37,7 +39,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: SP })
         actions={
           <>
             <FilterSelect name="vista" value={view} options={[{ value: "pendientes", label: "Pendientes de validar" }, { value: "rechazados", label: "Rechazados por corregir" }]} />
-            <FilterSelect name="empresa" value={companyId} placeholder="Todas las empresas" options={companies.map((c) => ({ value: c.id, label: c.shortName }))} />
+            <CompanySelect companies={companies} value={scope.value} allowAll />
           </>
         }
       />

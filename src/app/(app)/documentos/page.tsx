@@ -4,7 +4,8 @@ import { FolderOpen, Folder, ChevronRight, Building2, CalendarRange, Trash2, Lay
 import { requirePage } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { scopeWhere } from "@/lib/permissions";
-import { sp, spInt, type SP } from "@/lib/context";
+import { companyScope, sp, spInt, type SP } from "@/lib/context";
+import { CompanySelect } from "@/components/company-select";
 import { listDocuments } from "@/lib/services/documents";
 import { toDocRows, uploadOptions } from "@/lib/view";
 import { visibleCompanies } from "@/lib/context";
@@ -20,7 +21,9 @@ export const metadata = { title: "Explorador documental" };
 export default async function DocumentsPage({ searchParams }: { searchParams: SP }) {
   const p = await requirePage();
   const params = await searchParams;
-  const companyId = sp(params, "empresa");
+  // Empresa activa (selector superior): sólo se muestran sus documentos, salvo "Todas las empresas"
+  const scope = await companyScope(p, sp(params, "empresa"));
+  const companyId = scope.all ? undefined : scope.company?.id;
   const year = spInt(params, "anio");
   const module = sp(params, "modulo")?.toUpperCase() as ModuleKey | undefined;
   const categoryId = sp(params, "categoria");
@@ -58,7 +61,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: SP
 
   const link = (patch: Record<string, string | number | undefined>) => {
     const q = new URLSearchParams();
-    const merged = { empresa: companyId, anio: year, modulo: module?.toLowerCase(), categoria: categoryId, mes: monthRaw, papelera: trash ? "1" : undefined, ...patch };
+    const merged = { empresa: companyId ?? "todas", anio: year, modulo: module?.toLowerCase(), categoria: categoryId, mes: monthRaw, papelera: trash ? "1" : undefined, ...patch };
     for (const [k, v] of Object.entries(merged)) if (v !== undefined && v !== "") q.set(k, String(v));
     return `/documentos?${q.toString()}`;
   };
@@ -66,8 +69,8 @@ export default async function DocumentsPage({ searchParams }: { searchParams: SP
   const category = categories.find((c) => c.id === categoryId);
 
   const crumbs = [
-    { label: "Documentos", href: link({ empresa: undefined, anio: undefined, modulo: undefined, categoria: undefined, mes: undefined }) },
-    ...(company ? [{ label: company.shortName, href: link({ anio: undefined, modulo: undefined, categoria: undefined, mes: undefined }) }] : []),
+    { label: "Documentos", href: link({ anio: undefined, modulo: undefined, categoria: undefined, mes: undefined }) },
+    ...(company ? [{ label: company.shortName, href: link({ anio: undefined, modulo: undefined, categoria: undefined, mes: undefined }) }] : [{ label: "Todas las empresas" }]),
     ...(year ? [{ label: String(year), href: link({ modulo: undefined, categoria: undefined, mes: undefined }) }] : []),
     ...(module ? [{ label: MODULES.find((m) => m.key === module)!.name, href: link({ categoria: undefined, mes: undefined }) }] : []),
     ...(category ? [{ label: category.name, href: link({ mes: undefined }) }] : []),
@@ -92,7 +95,8 @@ export default async function DocumentsPage({ searchParams }: { searchParams: SP
         breadcrumb={crumbs}
         actions={
           <>
-            <Link href={trash ? "/documentos" : "/documentos?papelera=1"} className="btn btn-outline">{trash ? <><FolderOpen size={16} /> Volver a documentos</> : <><Trash2 size={16} /> Papelera</>}</Link>
+            <CompanySelect companies={scope.companies} value={scope.value} allowAll />
+            <Link href={trash ? `/documentos?empresa=${scope.value}` : `/documentos?empresa=${scope.value}&papelera=1`} className="btn btn-outline">{trash ? <><FolderOpen size={16} /> Volver a documentos</> : <><Trash2 size={16} /> Papelera</>}</Link>
             {!trash && opts.companies.length > 0 && <UploadDialog companies={opts.companies} categories={opts.categories} users={opts.users} defaults={{ companyId, categoryId, year: year ?? new Date().getFullYear(), month: typeof month === "number" ? month : null }} />}
           </>
         }
@@ -101,9 +105,9 @@ export default async function DocumentsPage({ searchParams }: { searchParams: SP
         <Card className="h-fit lg:sticky lg:top-20">
           <div className="border-b border-slate-100 px-4 py-3 text-sm font-semibold text-marino">Estructura documental</div>
           <nav className="scroll-thin max-h-[70vh] space-y-0.5 overflow-y-auto p-2">
-            {companies.map((c) => (
+            {(scope.all ? companies : companies.filter((c) => c.id === companyId)).map((c) => (
               <div key={c.id}>
-                <Node href={c.id === companyId ? link({ empresa: undefined, anio: undefined, modulo: undefined, categoria: undefined, mes: undefined }) : link({ empresa: c.id, anio: undefined, modulo: undefined, categoria: undefined, mes: undefined })} active={c.id === companyId} icon={<Building2 size={15} className="text-petroleo" />} label={c.shortName} n={count(byCompany, (x) => x.companyId === c.id)} depth={0} />
+                <Node href={c.id === companyId ? link({ anio: undefined, modulo: undefined, categoria: undefined, mes: undefined }) : link({ empresa: c.id, anio: undefined, modulo: undefined, categoria: undefined, mes: undefined })} active={c.id === companyId} icon={<Building2 size={15} className="text-petroleo" />} label={c.shortName} n={count(byCompany, (x) => x.companyId === c.id)} depth={0} />
                 {c.id === companyId &&
                   years.map((y) => (
                     <div key={y}>

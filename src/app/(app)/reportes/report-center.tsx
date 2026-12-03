@@ -8,8 +8,8 @@ import { cn } from "@/lib/utils";
 
 const ICONS: Record<string, typeof Building2> = { building: Building2, calculator: Calculator, fiscal: FileSpreadsheet, scale: Scale, missing: FileWarning, expired: FileClock, calendar: CalendarClock, users: Users, money: Coins, executive: Crown, history: History, audit: FileSearch };
 
-export function ReportCenter({ reports, companies, canExport }: { reports: { key: string; title: string; description: string; icon: string }[]; companies: { id: string; name: string }[]; canExport: boolean }) {
-  const [companyId, setCompanyId] = useState("");
+export function ReportCenter({ reports, companies, canExport, defaultCompanyId = "" }: { reports: { key: string; title: string; description: string; icon: string }[]; companies: { id: string; name: string }[]; canExport: boolean; defaultCompanyId?: string }) {
+  const [companyId, setCompanyId] = useState(defaultCompanyId);
   const [year, setYear] = useState(new Date().getFullYear());
   const [month, setMonth] = useState("");
   const [module, setModule] = useState("");
