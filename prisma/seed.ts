@@ -146,7 +146,7 @@ async function main() {
     const coverage = 0.8 + r() * 0.19; // cada empresa con un nivel distinto de cumplimiento
     const docs: { categoryId: string; fiscalYear: number; month: number | null; title: string; status: WorkflowStatus; expiresAt?: Date | null; issuedAt?: Date | null; responsibleId?: string }[] = [];
     for (const cat of categories) {
-      if (!appliesTo(cat.code, co.name, /petroleum|autotanques|transenergy/i.test(co.name))) continue;
+      if (!appliesTo(cat.code, co.name, FUEL.test(co.name))) continue;
       const responsibleId = cat.module === "FISCAL" ? users.ADMIN_FISCAL : cat.module === "LEGAL" ? users.ADMIN_LEGAL : users.ADMIN_CONTABLE;
       if (cat.periodicity === "MENSUAL") {
         for (const y of [YEAR - 1, YEAR]) {
@@ -163,7 +163,7 @@ async function main() {
           }
         }
       } else if (cat.periodicity === "TRIMESTRAL") {
-        if (!appliesTo(cat.code, co.name, /petroleum|autotanques|transenergy/i.test(co.name))) continue;
+        if (!appliesTo(cat.code, co.name, FUEL.test(co.name))) continue;
         for (const y of [YEAR - 1, YEAR]) {
           const lastQ = y < YEAR ? 4 : Math.ceil(currentMonth / 3) - 1;
           for (let q = 1; q <= lastQ; q++) {
@@ -175,7 +175,7 @@ async function main() {
       } else if (cat.periodicity === "ANUAL") {
         if (r() < 0.9) docs.push({ categoryId: cat.id, fiscalYear: YEAR - 1, month: null, title: `${cat.name} – Ejercicio ${YEAR - 1}`, status: "VALIDADO", responsibleId });
       } else if (cat.periodicity === "EVENTUAL") {
-        if (!appliesTo(cat.code, co.name, /petroleum|autotanques|transenergy/i.test(co.name))) continue;
+        if (!appliesTo(cat.code, co.name, FUEL.test(co.name))) continue;
         const n = Math.floor(r() * 3);
         for (let k = 0; k < n; k++) {
           const m = 1 + Math.floor(r() * Math.max(currentMonth - 1, 1));

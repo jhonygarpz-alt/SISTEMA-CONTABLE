@@ -34,7 +34,7 @@ export function moduleByKey(key: ModuleKey) {
 }
 
 /** Empresas del ramo de combustibles (volumétricos y dictamen de calidad) */
-export const FUEL = /petroleum|autotanques|transenergy/i;
+export const FUEL = /petroleum|autotanques|transenergy|reyes enrique|revusa/i;
 
 export type CategoryDef = {
   module: ModuleKey;
