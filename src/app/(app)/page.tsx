@@ -51,29 +51,25 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
   return (
     <div className="space-y-5">
       {/* --------------------------------------------------------------- Encabezado */}
-      <section className="relative overflow-hidden rounded-2xl bg-white shadow-card">
-        <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[42%] bg-gradient-to-l from-petroleo-50 via-[#dbe8f0] to-transparent md:block" />
-        <div className="pointer-events-none absolute -right-6 top-0 hidden h-full w-8 skew-x-[-16deg] bg-institucional md:block" />
-        <div className="pointer-events-none absolute right-12 top-0 hidden h-full w-3 skew-x-[-16deg] bg-institucional/40 md:block" />
-        <div className="relative flex flex-col gap-4 p-5 md:p-6 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <h1 className="text-[22px] font-bold tracking-tight text-marino md:text-[28px]">Sistema de Gestión Contable, Fiscal y Legal</h1>
-            <p className="text-slate-500">Administración multiempresa</p>
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <span className="text-[15px] font-semibold text-marino">Empresa:</span>
-              <CompanySelect companies={scope.companies} value={scope.value} allowAll />
+      <section className="relative overflow-hidden rounded-xl border-2 border-[#39FF14] bg-white shadow-[0_0_10px_rgba(57,255,20,.55),0_0_22px_rgba(57,255,20,.25)]">
+        <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[30%] bg-gradient-to-l from-petroleo-50 to-transparent md:block" />
+        <div className="pointer-events-none absolute -right-4 top-0 hidden h-full w-5 skew-x-[-16deg] bg-institucional md:block" />
+        <div className="relative flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 md:pr-10 min-[1380px]:flex-nowrap">
+          <div className="min-w-[200px] flex-1">
+            <h1 className="truncate text-base font-bold leading-tight tracking-tight text-marino xl:text-lg">Gestión Contable, Fiscal y Legal</h1>
+            <p className="flex items-center gap-1.5 whitespace-nowrap text-xs text-slate-500">
+              Administración multiempresa ·
               {scope.company ? (
-                <span className="badge bg-institucional-100 px-3 py-1 text-xs text-institucional-700"><CheckCircle2 size={14} /> Empresa activa</span>
+                <span className="inline-flex items-center gap-1 font-medium text-institucional-700"><CheckCircle2 size={12} /> Empresa activa</span>
               ) : (
-                <span className="badge bg-petroleo-50 px-3 py-1 text-xs text-petroleo"><Building2 size={14} /> Vista consolidada · {d.companiesCount} empresas</span>
+                <span className="inline-flex items-center gap-1 font-medium text-petroleo"><Building2 size={12} /> Vista consolidada · {d.companiesCount} empresas</span>
               )}
-            </div>
+            </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 md:mr-16">
-            <FilterSelect name="anio" value={year} options={years.map((y) => ({ value: y, label: `Ejercicio ${y}` }))} />
-            <FilterSelect name="mes" value={month ?? ""} placeholder="Todos los meses" options={MONTHS.map((m, i) => ({ value: i + 1, label: m }))} />
-            <FilterSelect name="filtro_modulo" value={filterModule ?? ""} placeholder="Todos los módulos" options={MODULES.map((m) => ({ value: m.key, label: m.name }))} />
-          </div>
+          <CompanySelect companies={scope.companies} value={scope.value} allowAll className="w-full min-w-0 py-1.5 text-sm sm:w-[240px] min-[1380px]:shrink-0" />
+          <FilterSelect className="min-w-[120px] min-[1380px]:shrink-0" name="anio" value={year} options={years.map((y) => ({ value: y, label: `Ejercicio ${y}` }))} />
+          <FilterSelect className="min-w-[120px] min-[1380px]:shrink-0" name="mes" value={month ?? ""} placeholder="Todos los meses" options={MONTHS.map((m, i) => ({ value: i + 1, label: m }))} />
+          <FilterSelect className="min-w-[120px] min-[1380px]:shrink-0" name="filtro_modulo" value={filterModule ?? ""} placeholder="Todos los módulos" options={MODULES.map((m) => ({ value: m.key, label: m.name }))} />
         </div>
       </section>
 
