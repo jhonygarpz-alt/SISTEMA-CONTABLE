@@ -45,3 +45,8 @@ it("omite el número interior 'SIN NUMERO'", () => {
   const c = parseCsfText(TEXT.replace("Número Interior: Nombre de la Colonia:", "Número Interior: SIN NUMERO Nombre de la Colonia:"))!;
   expect(c.domicilioTexto).toBe("AVENIDA JUAREZ 100, COL. CENTRO, GUADALAJARA, JALISCO, C.P. 44100");
 });
+
+it("no repite 'INT' cuando el número interior ya lo incluye", () => {
+  const c = parseCsfText(TEXT.replace("Número Interior: Nombre de la Colonia:", "Número Interior: INT A PISO 17 Nombre de la Colonia:"))!;
+  expect(c.domicilioTexto).toBe("AVENIDA JUAREZ 100, INT. A PISO 17, COL. CENTRO, GUADALAJARA, JALISCO, C.P. 44100");
+});
