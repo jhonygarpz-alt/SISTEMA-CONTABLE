@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ModuleKey, Prisma } from "@prisma/client";
-import { FolderOpen, Folder, ChevronRight, Building2, CalendarRange, Trash2, Layers, FileStack } from "lucide-react";
+import { FolderOpen, Folder, ChevronRight, Building2, CalendarRange, Trash2, Layers, FileStack, Upload } from "lucide-react";
 import { requirePage } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { scopeWhere } from "@/lib/permissions";
@@ -151,8 +151,21 @@ export default async function DocumentsPage({ searchParams }: { searchParams: SP
             <FilterDate name="desde" label="Desde" value={sp(params, "desde")} />
             <FilterDate name="hasta" label="Hasta" value={sp(params, "hasta")} />
           </div>
-          <div className="flex items-center gap-2 px-4 pt-3 text-xs text-slate-500">
+          <div className="flex flex-wrap items-center gap-2 px-4 pt-3 text-xs text-slate-500">
             <FileStack size={14} /> {result.total} documento(s) {trash && "en papelera"}
+            {!trash && opts.companies.length > 0 && (
+              <span className="ml-auto">
+                <UploadDialog
+                  key={`${companyId}-${categoryId}-${year}-${monthRaw}`}
+                  companies={opts.companies}
+                  categories={opts.categories}
+                  users={opts.users}
+                  defaults={{ companyId, categoryId, year: year ?? new Date().getFullYear(), month: typeof month === "number" ? month : null }}
+                  trigger={<button className="btn btn-primary btn-sm"><Upload size={14} /> Cargar aquí{category ? ` · ${category.name}` : ""}{typeof month === "number" ? ` · ${MONTHS[month - 1]}` : ""}</button>}
+                />
+              </span>
+            )}
+            {!trash && opts.companies.length === 0 && <span className="ml-auto rounded-md bg-amber-50 px-2 py-1 text-amber-800">Su perfil no tiene permiso para cargar documentos. Solicítelo al administrador.</span>}
           </div>
           <DocumentTable rows={rows} trash={trash} showCompany={!companyId} showCategory={!categoryId} />
           <Pager page={result.page} pageSize={result.pageSize} total={result.total} />
